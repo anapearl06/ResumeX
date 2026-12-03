@@ -1,0 +1,15 @@
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem('resumex_theme') || 'warm-paper';
+    var m = localStorage.getItem('resumex_mode') || (t === 'midnight-espresso' ? 'dark' : 'light');
+    var b = localStorage.getItem('resumex_backdrop') || 'photo';
+    var eff = m === 'system'
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : (m === 'dark' ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.setAttribute('data-mode', eff);
+    document.documentElement.setAttribute('data-backdrop', b);
+  } catch (e) {}
+})();
+</script>

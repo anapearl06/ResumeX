@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Job Matcher - ResumeX</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Job Matcher — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/main.css">
 </head>
 <body>
@@ -15,24 +17,28 @@
         <div class="topbar-left">
           <div class="page-header">
             <h1 class="animate-in">Job Matcher</h1>
-            <p class="text-secondary animate-in delay-1">AI-powered job recommendations</p>
+            <p class="animate-in delay-1">AI-recommended career roles tailored to your parsed resume</p>
           </div>
         </div>
         <div class="topbar-actions">
           <button id="match-btn" class="btn btn-primary btn-sm animate-in delay-1">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            Match
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Find Matches
           </button>
         </div>
       </div>
 
       <div class="content">
-        <div id="loading" class="spinner"></div>
+        <div id="loading" style="display:none;text-align:center;padding:48px 0;">
+          <div class="spinner"></div>
+          <p class="text-secondary" style="margin-top:12px;font-size:var(--text-sm);">Matching your profile against suitable job roles...</p>
+        </div>
 
         <div id="error-state" class="empty" style="display:none;">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <p>No resume uploaded yet</p>
-          <a href="/candidate/upload" class="btn btn-primary" style="margin-top:var(--space-4);">Upload Resume</a>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          <h3>No resume uploaded yet</h3>
+          <p>Upload your resume first to get personalized role recommendations.</p>
+          <a href="/candidate/upload" class="btn btn-primary btn-sm">Upload Resume</a>
         </div>
 
         <div id="jobs-list" style="display:none;"></div>
@@ -43,82 +49,110 @@
   <script src="/static/js/main.js"></script>
   <script>
     (function () {
-      var loading = document.getElementById('loading');
-      var errorState = document.getElementById('error-state');
-      var jobsList = document.getElementById('jobs-list');
-      var matchBtn = document.getElementById('match-btn');
-      var expandedJob = null;
+      const loading = document.getElementById('loading');
+      const errorState = document.getElementById('error-state');
+      const jobsList = document.getElementById('jobs-list');
+      const matchBtn = document.getElementById('match-btn');
+      let expandedJob = null;
+      let currentJobs = [];
+      let resume = rxState.get('resume');
 
-      matchBtn.addEventListener('click', function () {
-        loadJobs();
-      });
+      matchBtn.addEventListener('click', () => loadJobs(true));
 
-      loadJobs();
+      init();
 
-      async function loadJobs() {
+      async function init() {
+        try {
+          const serverResume = await apiFetch('/api/resume');
+          if (serverResume) {
+            resume = serverResume;
+            rxState.set('resume', serverResume);
+          }
+        } catch (e) {}
+
+        if (!resume) {
+          errorState.style.display = '';
+          matchBtn.disabled = true;
+          return;
+        }
+
+        const cached = rxState.get('job_matches');
+        if (Array.isArray(cached) && cached.length) {
+          currentJobs = cached;
+          renderJobs(cached);
+        } else {
+          loadJobs(false);
+        }
+      }
+
+      async function loadJobs(forceRefresh) {
+        if (!resume) {
+          errorState.style.display = '';
+          return;
+        }
         loading.style.display = '';
         errorState.style.display = 'none';
         jobsList.style.display = 'none';
         expandedJob = null;
+        matchBtn.disabled = true;
 
         try {
-          var jobs = await apiFetch('/api/job-match');
+          const jobs = await apiFetch('/api/job-match', {
+            method: 'POST',
+            body: JSON.stringify({ resume, refresh: !!forceRefresh, ai_prefs: rxSettings.aiPrefs() })
+          });
           loading.style.display = 'none';
+          matchBtn.disabled = false;
 
-          if (!jobs || !jobs.length) {
+          if (!Array.isArray(jobs) || !jobs.length) {
             errorState.style.display = '';
             return;
           }
 
+          currentJobs = jobs;
+          rxState.set('job_matches', jobs);
           renderJobs(jobs);
         } catch (e) {
           loading.style.display = 'none';
-          if (e.message && e.message.toLowerCase().includes('resume')) {
-            errorState.style.display = '';
-          } else {
-            toast('Failed to load jobs: ' + (e.message || 'Unknown error'), 'error');
-            errorState.style.display = '';
-          }
+          matchBtn.disabled = false;
+          toast(e.message || 'Failed to match jobs', 'error');
         }
       }
 
       function renderJobs(jobs) {
         jobsList.style.display = '';
-        var html = '';
+        matchBtn.textContent = 'Refresh Matches';
+        let html = '';
 
         jobs.forEach(function (job, i) {
-          var score = job.match_score || 0;
-          var color = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--amber)' : 'var(--red)';
-          var ringId = 'job-ring-' + i;
-          var skillsMatch = job.matching_skills || job.matched_skills || [];
-          var skillsMissing = job.missing_skills || [];
+          const score = job.match_score ?? job.match ?? 0;
+          const ringId = 'job-ring-' + i;
+          const skillsMatch = job.matching_skills || job.matched_skills || [];
+          const skillsMissing = job.missing_skills || [];
 
-          html += '<div class="card animate-in" style="margin-bottom:var(--space-4);cursor:pointer;" data-index="' + i + '">';
-          html += '<div class="card-header" style="align-items:center;" onclick="toggleJob(' + i + ')">';
-          html += '<div style="display:flex;align-items:center;gap:var(--space-4);flex:1;min-width:0;">';
+          html += '<div class="card animate-in" style="margin-bottom:var(--space-4);" data-index="' + i + '">';
+          html += '<div style="display:flex;align-items:center;gap:var(--space-4);cursor:pointer;" onclick="toggleJob(' + i + ')">';
           html += '<div class="match-ring" id="' + ringId + '" style="width:56px;height:56px;flex-shrink:0;"></div>';
           html += '<div style="flex:1;min-width:0;">';
-          html += '<div style="font-size:var(--text-lg);font-weight:600;color:var(--text);">' + esc(job.title || 'Untitled') + '</div>';
-          html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;">' + esc(job.company || 'Unknown') + '</div>';
+          html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">';
+          html += '<span style="font-size:var(--text-lg);font-weight:700;color:var(--text);">' + esc(job.title || 'Untitled') + '</span>';
+          if (job.category) html += '<span class="badge badge-default">' + esc(job.category) + '</span>';
+          html += '</div>';
+          if (job.reason) {
+            html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:4px;line-height:1.5;">' + esc(job.reason) + '</p>';
+          }
+          if (job.next_step) {
+            html += '<div style="font-size:var(--text-xs);color:var(--primary);margin-top:4px;"><strong>Next step:</strong> ' + esc(job.next_step) + '</div>';
+          }
           html += '</div>';
           html += '<div style="text-align:right;flex-shrink:0;">';
           html += '<span class="badge badge-' + (score >= 80 ? 'green' : score >= 60 ? 'amber' : 'red') + '">' + score + '% match</span>';
-          html += '</div>';
-          html += '</div>';
+          html += '<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:6px;">Click for skill gap</div>';
+          html += '</div></div>';
 
-          if (job.reason || job.match_reason) {
-            html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:var(--space-3);line-height:1.5;">' + esc(job.reason || job.match_reason) + '</p>';
-          }
-
-          html += '<div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);">';
-          skillsMatch.forEach(function (s) {
-            var name = typeof s === 'string' ? s : s.name || s;
-            html += '<span class="tag tag-have">' + esc(name) + '</span>';
-          });
-          skillsMissing.forEach(function (s) {
-            var name = typeof s === 'string' ? s : s.name || s;
-            html += '<span class="tag tag-missing">' + esc(name) + '</span>';
-          });
+          html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--space-3);">';
+          skillsMatch.forEach(s => { html += '<span class="tag tag-have">' + esc(typeof s === 'string' ? s : s.skill || s.name || '') + '</span>'; });
+          skillsMissing.forEach(s => { html += '<span class="tag tag-missing">' + esc(typeof s === 'string' ? s : s.skill || s.name || '') + '</span>'; });
           html += '</div>';
 
           html += '<div id="job-detail-' + i + '" style="display:none;margin-top:var(--space-4);border-top:1px solid var(--border);padding-top:var(--space-4);"></div>';
@@ -128,14 +162,14 @@
         jobsList.innerHTML = html;
 
         jobs.forEach(function (job, i) {
-          var score = job.match_score || 0;
-          var color = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--amber)' : 'var(--red)';
+          const score = job.match_score ?? job.match ?? 0;
+          const color = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--amber)' : 'var(--red)';
           matchRing('job-ring-' + i, score, color);
         });
       }
 
       window.toggleJob = async function (index) {
-        var detailEl = document.getElementById('job-detail-' + index);
+        const detailEl = document.getElementById('job-detail-' + index);
         if (!detailEl) return;
 
         if (expandedJob === index) {
@@ -144,61 +178,54 @@
           return;
         }
 
-        var prevDetail = document.getElementById('job-detail-' + expandedJob);
+        const prevDetail = document.getElementById('job-detail-' + expandedJob);
         if (prevDetail) prevDetail.style.display = 'none';
         expandedJob = index;
 
         detailEl.style.display = '';
         detailEl.innerHTML = '<div class="spinner" style="margin:var(--space-4) auto;"></div>';
 
+        const job = currentJobs[index] || {};
         try {
-          var detail = await apiFetch('/api/skill-gap');
+          const detail = await apiFetch('/api/skill-gap', {
+            method: 'POST',
+            body: JSON.stringify({ job_title: job.title || 'Software Engineer', resume })
+          });
           renderJobDetail(detailEl, detail);
         } catch (e) {
-          detailEl.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">Could not load details</p>';
+          detailEl.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">Could not load skill gap details.</p>';
         }
       };
 
       function renderJobDetail(el, detail) {
-        var html = '<div class="grid grid-2">';
+        const recs = detail.recommendations || [];
+        const have = detail.have || detail.matching_skills || [];
+        const missing = detail.missing || detail.missing_skills || [];
 
-        html += '<div>';
-        html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);margin-bottom:var(--space-3);">Match Details</div>';
-        if (detail.recommendations && detail.recommendations.length) {
-          html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--space-2);font-weight:500;">Recommendations</div>';
-          detail.recommendations.forEach(function (rec) {
-            html += '<div style="display:flex;align-items:flex-start;gap:var(--space-2);margin-bottom:var(--space-2);">';
-            html += '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:3px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
-            html += '<span style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(typeof rec === 'string' ? rec : rec.text || rec) + '</span>';
-            html += '</div>';
+        let html = '<div class="grid grid-2"><div>';
+        html += '<div style="font-weight:700;font-size:var(--text-sm);color:var(--text);margin-bottom:var(--space-2);">Actionable Recommendations</div>';
+        if (recs.length) {
+          recs.forEach(rec => {
+            html += '<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;font-size:var(--text-sm);color:var(--text-secondary);">';
+            html += '<span style="color:var(--primary);font-weight:700;">&rarr;</span><span>' + esc(typeof rec === 'string' ? rec : rec.text || '') + '</span></div>';
           });
+        } else {
+          html += '<p class="text-muted" style="font-size:var(--text-sm);">You match the core profile well.</p>';
         }
-        html += '</div>';
-
-        html += '<div>';
-        var skillsHave = detail.matching_skills || detail.matched_skills || detail.skills_have || [];
-        var skillsNeed = detail.missing_skills || detail.skills_need || [];
-        if (skillsHave.length) {
-          html += '<div style="font-size:var(--text-sm);color:var(--green);font-weight:600;margin-bottom:var(--space-2);">Skills You Have</div>';
-          html += '<div class="tags" style="margin-bottom:var(--space-4);">';
-          skillsHave.forEach(function (s) {
-            var name = typeof s === 'string' ? s : s.name || s;
-            html += '<span class="tag tag-have">' + esc(name) + '</span>';
-          });
-          html += '</div>';
+        html += '</div><div>';
+        if (have.length) {
+          html += '<div style="font-size:var(--text-xs);color:var(--green);font-weight:700;text-transform:uppercase;margin-bottom:6px;">Verified Skills</div>';
+          html += '<div class="tags" style="margin-bottom:12px;">' + have.map(s =>
+            '<span class="tag tag-have">' + esc(typeof s === 'string' ? s : s.skill || s.name || '') + '</span>'
+          ).join('') + '</div>';
         }
-        if (skillsNeed.length) {
-          html += '<div style="font-size:var(--text-sm);color:var(--red);font-weight:600;margin-bottom:var(--space-2);">Skills to Develop</div>';
-          html += '<div class="tags">';
-          skillsNeed.forEach(function (s) {
-            var name = typeof s === 'string' ? s : s.name || s;
-            html += '<span class="tag tag-missing">' + esc(name) + '</span>';
-          });
-          html += '</div>';
+        if (missing.length) {
+          html += '<div style="font-size:var(--text-xs);color:var(--red);font-weight:700;text-transform:uppercase;margin-bottom:6px;">Skills to Develop</div>';
+          html += '<div class="tags">' + missing.map(s =>
+            '<span class="tag tag-missing">' + esc(typeof s === 'string' ? s : s.skill || s.name || '') + '</span>'
+          ).join('') + '</div>';
         }
-        html += '</div>';
-
-        html += '</div>';
+        html += '</div></div>';
         el.innerHTML = html;
       }
     })();

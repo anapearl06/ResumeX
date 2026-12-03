@@ -1,0 +1,36 @@
+<!-- Rumi — Floating AI Career Companion -->
+<button type="button" id="rumi-fab" class="rumi-fab no-print" aria-label="Open Rumi AI Career Companion" aria-expanded="false">
+  <span class="rumi-badge-mark">R</span>
+  <span data-i18n="rumi.button">Ask Rumi</span>
+</button>
+
+<section id="rumi-panel" class="rumi-panel no-print" aria-label="Rumi AI Career Companion">
+  <div class="rumi-head">
+    <div class="rumi-identity">
+      <div class="rumi-avatar">R</div>
+      <div>
+        <div style="font-weight:700;font-size:var(--text-sm);color:var(--text);line-height:1.2;">Rumi</div>
+        <div style="font-size:11px;color:var(--text-muted);" data-i18n="rumi.tagline">Your AI Career Companion</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <select id="rumi-lang-quick" class="input" aria-label="Rumi response language" style="width:auto;padding:3px 22px 3px 7px;font-size:11px;">
+        <option value="en">EN</option>
+        <option value="hi">हिंदी</option>
+        <option value="bilingual">EN+हिं</option>
+        <option value="hinglish">Hinglish</option>
+      </select>
+      <button type="button" id="rumi-clear" class="btn btn-ghost btn-sm" title="Clear conversation" style="padding:4px 7px;">Clear</button>
+      <button type="button" id="rumi-close" class="btn btn-ghost btn-sm" aria-label="Close Rumi" style="padding:4px 7px;">&times;</button>
+    </div>
+  </div>
+
+  <div id="rumi-messages" class="rumi-messages"></div>
+  <div id="rumi-prompts" class="rumi-prompts"></div>
+
+  <form id="rumi-form" class="rumi-input-row">
+    <input id="rumi-input" class="input" type="text" placeholder="Ask Rumi in English or हिंदी..." autocomplete="off" style="flex:1;padding:8px 10px;">
+    <button type="submit" id="rumi-send" class="btn btn-primary btn-sm">Send</button>
+  </form>
+</section>
+<script src="/static/js/rumi.js"></script>

@@ -3,9 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insights - ResumeX</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Resume Analysis — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .report-banner-grid {
+      display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 20px; align-items: center;
+    }
+    .fact-pill {
+      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 2px 7px; border-radius: 4px;
+      background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .ai-pill {
+      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 2px 7px; border-radius: 4px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .rewrite-card {
+      padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg);
+      margin-bottom: 12px;
+    }
+    .lang-convert-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 13px 18px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+      background: var(--surface); margin-bottom: 18px;
+    }
+    @media (max-width: 820px) { .report-banner-grid { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
   <div class="layout">
@@ -14,56 +40,264 @@
       <div class="topbar">
         <div class="topbar-left">
           <div class="page-header">
-            <h1 class="animate-in">Insights</h1>
-            <p class="text-secondary animate-in delay-1">Profile insights from your resume</p>
+            <h1 data-i18n="nav.resume_analysis">Resume Analysis</h1>
+            <p>Universal multi-domain extraction, domain-adaptive evaluation, readability score &amp; हिन्दी / English conversion</p>
           </div>
         </div>
         <div class="topbar-actions">
-          <a href="/candidate/upload" class="btn btn-primary btn-sm animate-in delay-1">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Upload New Resume
-          </a>
+          <button type="button" id="toggle-upload-btn" class="btn btn-sm" style="display:none;">Upload New Resume</button>
+          <button type="button" id="ask-rumi-btn" class="btn btn-sm" style="display:none;">Ask Rumi</button>
+          <button type="button" id="print-btn" class="btn btn-sm" style="display:none;" onclick="window.print()">Print Report</button>
+          <button type="button" id="run-deep-btn" class="btn btn-primary btn-sm" style="display:none;">Run Deep AI Review</button>
         </div>
       </div>
 
-      <div class="content">
-        <div id="loading" class="spinner"></div>
+      <!-- Upload Panel (always shown if no resume, toggleable afterwards) -->
+      <section id="upload-panel" class="card" style="max-width:700px;margin:0 auto 24px;display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Upload Your Resume</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Works for any field — Teaching, Software, Finance, Healthcare, Design, Marketing, Engineering &amp; Freshers</div>
+          </div>
+          <span class="badge badge-default">PDF, DOCX or TXT &middot; Max 4MB</span>
+        </div>
+        <div id="drop-zone" class="upload-zone">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <h3>Drop your resume here or <span style="color:var(--primary);text-decoration:underline;">browse files</span></h3>
+          <p>Reads single-column, multi-column, and table-based resumes in English or हिन्दी</p>
+          <input type="file" id="file-input" accept=".pdf,.docx,.txt" style="display:none;">
+        </div>
+        <div id="file-bar" style="display:none;margin-top:12px;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);">
+          <span id="file-name" style="flex:1;font-size:var(--text-sm);font-weight:600;color:var(--text);" class="truncate"></span>
+          <span id="file-size" class="mono text-muted" style="font-size:var(--text-xs);"></span>
+          <button type="button" id="clear-file" class="btn btn-ghost btn-sm">&times;</button>
+        </div>
+        <button type="button" id="upload-submit-btn" class="btn btn-primary btn-lg" style="width:100%;margin-top:14px;display:none;">
+          Parse &amp; Analyze Resume
+        </button>
+      </section>
 
-        <div id="empty-state" class="empty" style="display:none;">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <p>No resume uploaded yet</p>
-          <a href="/candidate/upload" class="btn btn-primary" style="margin-top:var(--space-4);">Upload Resume</a>
+      <div id="loading-box" style="display:none;text-align:center;padding:56px 0;">
+        <div class="spinner"></div>
+        <p id="loading-text" class="text-secondary" style="margin-top:14px;font-size:var(--text-sm);">Extracting resume fields...</p>
+      </div>
+
+      <!-- Report Area -->
+      <div id="report-root" style="display:none;">
+        <!-- A. Overview Banner with Natural Desk Backdrop -->
+        <section class="desk-banner-card animate-in" style="margin-bottom:16px;">
+          <div class="desk-banner-scrim">
+            <div class="report-banner-grid">
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap;">
+                  <span class="fact-pill">Extracted Profile</span>
+                  <span class="badge badge-violet" id="ov-domain">General Professional</span>
+                  <span class="badge badge-blue" id="ov-exp">0 yrs experience</span>
+                  <span class="badge badge-default" id="ov-strength">Profile Strength: --</span>
+                </div>
+                <h2 id="ov-name" style="font-family:var(--font-display);font-size:1.68rem;font-weight:600;color:var(--text);margin-bottom:4px;"></h2>
+                <div id="ov-contact" style="font-size:var(--text-sm);color:var(--text-muted);margin-bottom:10px;"></div>
+                <p id="ov-headline" style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.58;"></p>
+              </div>
+              <div style="display:flex;align-items:center;gap:16px;padding:16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);">
+                <div class="match-ring" id="ats-ring" style="width:76px;height:76px;flex-shrink:0;"></div>
+                <div>
+                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Resume Readability</div>
+                  <div id="ats-label" style="font-weight:700;font-size:var(--text-sm);color:var(--text);margin-top:2px;">Run Deep AI Review</div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:3px;line-height:1.4;">Indicative completeness &amp; ATS readability estimate.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- One-Click Hindi / English / Bilingual Report Conversion Bar -->
+        <section class="lang-convert-strip no-print">
+          <div>
+            <div style="font-size:var(--text-sm);font-weight:700;color:var(--text);">Report Language &middot; रिपोर्ट भाषा बदलें</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);">View or convert your entire resume analysis seamlessly in English, हिन्दी, or Bilingual mode</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="translate-spinner" style="display:none;font-size:var(--text-xs);color:var(--primary);font-weight:600;">Converting language...</span>
+            <div class="lang-switch-bar" id="report-lang-bar" role="group" aria-label="Convert report language">
+              <button type="button" class="lang-pill-btn" data-rlang="en">English</button>
+              <button type="button" class="lang-pill-btn" data-rlang="hi">हिन्दी में देखें</button>
+              <button type="button" class="lang-pill-btn" data-rlang="bilingual">Bilingual (EN + हिं)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Optional JD Alignment Strip -->
+        <section class="card no-print" style="margin-bottom:20px;padding:16px 20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:240px;">
+              <div style="font-size:var(--text-sm);font-weight:600;color:var(--text);">Deep AI Resume Review (Universal Multi-Domain)</div>
+              <div style="font-size:var(--text-xs);color:var(--text-muted);">Optionally paste a target job description (school, hospital, firm, or tech role) to check alignment.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" id="toggle-jd-opt" class="btn btn-ghost btn-sm">+ Optional JD</button>
+              <button type="button" id="run-deep-btn-2" class="btn btn-primary btn-sm">Generate / Refresh Review</button>
+            </div>
+          </div>
+          <div id="jd-opt-wrap" style="display:none;margin-top:12px;">
+            <textarea id="opt-jd-input" class="input" rows="3" placeholder="Optional: paste any job description to tailor keyword and qualification observations..."></textarea>
+          </div>
+        </section>
+
+        <!-- Extracted Data (Always available immediately after parsing) -->
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Extracted Skills</div>
+              <span class="fact-pill">From Resume</span>
+            </div>
+            <div id="extracted-skills"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Education &amp; Qualifications</div>
+              <span class="fact-pill">From Resume</span>
+            </div>
+            <div id="extracted-edu"></div>
+          </section>
         </div>
 
-        <div id="content-area" style="display:none;">
-          <div class="grid grid-2">
-            <div class="card animate-in">
-              <div class="card-header">
-                <div class="card-title">Profile</div>
-              </div>
-              <div id="profile-section"></div>
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Extracted Experience</div>
+              <span class="fact-pill">From Resume</span>
             </div>
-            <div class="card animate-in delay-1">
-              <div class="card-header">
-                <div class="card-title">Experience</div>
-              </div>
-              <div id="experience-section"></div>
+            <div id="extracted-exp"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Projects &amp; Initiatives</div>
+              <span class="fact-pill">From Resume</span>
             </div>
+            <div id="extracted-projects"></div>
+          </section>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Certifications &amp; Credentials</div>
+              <span class="fact-pill">From Resume</span>
+            </div>
+            <div id="extracted-certs"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Achievements, Workshops &amp; Highlights</div>
+              <span class="fact-pill">From Resume</span>
+            </div>
+            <div id="extracted-achievements"></div>
+          </section>
+        </div>
+
+        <!-- Deep AI Analysis Sections -->
+        <div id="deep-loading" style="display:none;text-align:center;padding:36px 0;">
+          <div class="spinner"></div>
+          <p class="text-secondary" style="margin-top:12px;font-size:var(--text-sm);">Evaluating your profile by your profession's standards, grouping skills, and preparing improvement tips...</p>
+        </div>
+
+        <div id="deep-report" style="display:none;">
+          <!-- B & G: Summary Evaluation + ATS Readability -->
+          <div class="grid grid-2" style="margin-bottom:20px;">
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title">Professional Summary Evaluation</div>
+                <span class="ai-pill">AI Review</span>
+              </div>
+              <div id="sec-summary-eval"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title">ATS Readability &amp; Completeness</div>
+                <span class="ai-pill">Indicative Estimate</span>
+              </div>
+              <div id="sec-ats-eval"></div>
+            </section>
           </div>
-          <div class="grid grid-2" style="margin-top:var(--space-4);">
-            <div class="card animate-in delay-2">
-              <div class="card-header">
-                <div class="card-title">Projects</div>
-              </div>
-              <div id="projects-section"></div>
+
+          <!-- C: Domain-Adaptive Categorized Skills -->
+          <section class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <div class="card-title">Categorized Skills Analysis</div>
+              <span class="ai-pill">Grouped For Your Field</span>
             </div>
-            <div class="card animate-in delay-3">
+            <div id="sec-cat-skills" class="grid grid-3"></div>
+          </section>
+
+          <!-- D, E, F: Experience + Projects/Initiatives + Education Critique -->
+          <div class="grid grid-3" style="margin-bottom:20px;">
+            <section class="card">
               <div class="card-header">
-                <div class="card-title">Certifications</div>
+                <div class="card-title">Experience Quality &amp; Measurable Outcomes</div>
+                <span class="ai-pill">AI Review</span>
               </div>
-              <div id="certs-section"></div>
-            </div>
+              <div id="sec-exp-critique"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title">Projects Clarity &amp; Recommendations</div>
+                <span class="ai-pill">AI Review</span>
+              </div>
+              <div id="sec-proj-critique"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title">Education &amp; Credentials Review</div>
+                <span class="ai-pill">AI Review</span>
+              </div>
+              <div id="sec-edu-critique"></div>
+            </section>
           </div>
+
+          <!-- H, I, J: Strengths, Weaknesses, Practical Improvements -->
+          <div class="grid grid-3" style="margin-bottom:20px;">
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title" style="color:var(--green);">Strengths</div>
+              </div>
+              <div id="sec-strengths"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title" style="color:var(--red);">Weaknesses &amp; Gaps</div>
+              </div>
+              <div id="sec-weaknesses"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div class="card-title" style="color:var(--primary);">Actionable Next Steps</div>
+              </div>
+              <div id="sec-improvements"></div>
+            </section>
+          </div>
+
+          <!-- K: Rewrite Suggestions -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Honest Rewrite Suggestions</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Clearer phrasing for existing resume content — without inventing experience or skills</div>
+              </div>
+              <span class="ai-pill">AI Suggestions</span>
+            </div>
+            <div id="sec-rewrites"></div>
+          </section>
         </div>
       </div>
     </main>
@@ -72,128 +306,391 @@
   <script src="/static/js/main.js"></script>
   <script>
     (async function () {
-      var loading = document.getElementById('loading');
-      var emptyState = document.getElementById('empty-state');
-      var contentArea = document.getElementById('content-area');
+      const uploadPanel = document.getElementById('upload-panel');
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('file-input');
+      const fileBar = document.getElementById('file-bar');
+      const uploadSubmitBtn = document.getElementById('upload-submit-btn');
+      const loadingBox = document.getElementById('loading-box');
+      const reportRoot = document.getElementById('report-root');
+      const deepLoading = document.getElementById('deep-loading');
+      const deepReport = document.getElementById('deep-report');
+      const reportLangBar = document.getElementById('report-lang-bar');
+      const transSpinner = document.getElementById('translate-spinner');
+
+      let resume = rxState.get('resume');
+      let analysis = rxState.get('resume_analysis');
+      let activeReportLang = rxSettings.get().ai_lang || rxSettings.get().ui_lang || 'en';
+      if (!['en', 'hi', 'bilingual'].includes(activeReportLang)) activeReportLang = 'en';
+      let selectedFile = null;
+      let isTranslating = false;
+
+      function syncReportLangButtons() {
+        reportLangBar.querySelectorAll('.lang-pill-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.rlang === activeReportLang);
+        });
+      }
+      syncReportLangButtons();
 
       try {
-        var data = await apiFetch('/api/resume');
-        loading.style.display = 'none';
+        const srv = await apiFetch('/api/resume');
+        if (srv) {
+          resume = srv;
+          rxState.set('resume', srv);
+        }
+      } catch (e) {}
 
-        if (!data) {
-          emptyState.style.display = '';
+      if (resume) {
+        await renderForLanguage(activeReportLang, false);
+      } else {
+        uploadPanel.style.display = '';
+      }
+
+      // Convert / Switch Report Language on click
+      reportLangBar.querySelectorAll('.lang-pill-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetLang = btn.dataset.rlang;
+          if (isTranslating) return;
+          activeReportLang = targetLang;
+          syncReportLangButtons();
+          rxSettings.update({ ui_lang: targetLang, ai_lang: targetLang });
+          await renderForLanguage(targetLang, true);
+        });
+      });
+
+      // Also react if user clicks the topbar global language toggle
+      document.addEventListener('rx:settings-changed', async (e) => {
+        const nextLang = (e.detail && e.detail.ui_lang) || 'en';
+        if (['en', 'hi', 'bilingual'].includes(nextLang) && nextLang !== activeReportLang && resume && !isTranslating) {
+          activeReportLang = nextLang;
+          syncReportLangButtons();
+          await renderForLanguage(nextLang, true);
+        }
+      });
+
+      async function renderForLanguage(lang, convertIfNeeded) {
+        if (!resume) return;
+        if (lang === 'en') {
+          const enRes = rxState.get('resume_view_lang_en') || resume;
+          renderExtracted(enRes);
+          const enAnalysis = rxState.get('resume_analysis_lang_en') || analysis;
+          if (enAnalysis) renderDeepReport(enAnalysis);
           return;
         }
 
-        contentArea.style.display = '';
-        renderProfile(data);
-        renderExperience(data.experience || []);
-        renderProjects(data.projects || []);
-        renderCerts(data.certifications || []);
-      } catch (e) {
-        loading.style.display = 'none';
-        emptyState.style.display = '';
-      }
+        // Check cached language versions first
+        let langResume = rxState.get('resume_view_lang_' + lang);
+        let langAnalysis = rxState.get('resume_analysis_lang_' + lang);
 
-      function renderProfile(data) {
-        var el = document.getElementById('profile-section');
-        var initials = ((data.name || 'U')[0] || 'U').toUpperCase();
-        var html = '<div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-5);">';
-        html += '<div style="width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--primary) 15%,transparent);display:flex;align-items:center;justify-content:center;font-size:var(--text-2xl);font-weight:700;color:var(--primary);flex-shrink:0;">' + esc(initials) + '</div>';
-        html += '<div>';
-        html += '<div style="font-size:var(--text-xl);font-weight:600;color:var(--text);">' + esc(data.name || 'Not found') + '</div>';
-        html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;">' + esc(data.email || '') + '</div>';
-        if (data.phone) html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(data.phone) + '</div>';
-        html += '</div>';
-        html += '</div>';
-
-        if (data.summary) {
-          html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:var(--space-4);">' + esc(data.summary) + '</p>';
+        if (!convertIfNeeded && !langResume && !langAnalysis) {
+          renderExtracted(resume);
+          if (analysis) renderDeepReport(analysis);
+          return;
         }
 
-        var skills = data.skills || [];
-        if (skills.length) {
-          html += '<div style="font-size:var(--text-sm);font-weight:600;color:var(--text);margin-bottom:var(--space-2);">Skills</div>';
-          html += '<div class="tags">';
-          skills.forEach(function (s) {
-            var name = typeof s === 'string' ? s : s.name || s;
-            html += '<span class="tag">' + esc(name) + '</span>';
+        isTranslating = true;
+        transSpinner.style.display = '';
+        reportLangBar.querySelectorAll('.lang-pill-btn').forEach(b => b.disabled = true);
+
+        try {
+          if (!langResume) {
+            langResume = await translateReportPayload('resume_view', resume, lang);
+          }
+          renderExtracted(langResume || resume);
+
+          if (analysis) {
+            if (!langAnalysis) {
+              langAnalysis = await translateReportPayload('resume_analysis', analysis, lang);
+            }
+            if (langAnalysis) renderDeepReport(langAnalysis);
+          } else if (convertIfNeeded) {
+            // If user hasn't run deep analysis yet, generate it directly in their chosen language!
+            await runDeepAnalysis(lang);
+          }
+        } catch (err) {
+          renderExtracted(resume);
+          if (analysis) renderDeepReport(analysis);
+          toast(err.message || 'Could not convert report language', 'error');
+        } finally {
+          isTranslating = false;
+          transSpinner.style.display = 'none';
+          reportLangBar.querySelectorAll('.lang-pill-btn').forEach(b => b.disabled = false);
+        }
+      }
+
+      // Upload interactions
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) pickFile(fileInput.files[0]);
+      });
+      document.getElementById('clear-file').addEventListener('click', () => {
+        selectedFile = null;
+        fileInput.value = '';
+        fileBar.style.display = 'none';
+        uploadSubmitBtn.style.display = 'none';
+      });
+      document.getElementById('toggle-upload-btn').addEventListener('click', () => {
+        uploadPanel.style.display = uploadPanel.style.display === 'none' ? '' : 'none';
+      });
+      document.getElementById('toggle-jd-opt').addEventListener('click', () => {
+        const w = document.getElementById('jd-opt-wrap');
+        w.style.display = w.style.display === 'none' ? '' : 'none';
+      });
+      document.getElementById('ask-rumi-btn').addEventListener('click', () => {
+        const prompt = activeReportLang === 'hi'
+          ? 'मेरे रिज्यूमे विश्लेषण के आधार पर शीर्ष 3 सुधार सरल हिंदी में समझाएँ।'
+          : 'Can you walk me through the top 3 improvements I should make to my resume for my field?';
+        if (window.askRumi) window.askRumi(prompt);
+      });
+
+      function pickFile(f) {
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        if (!['pdf', 'docx', 'txt'].includes(ext)) { toast('Please upload a PDF, DOCX, or TXT file', 'error'); return; }
+        if (f.size > 4 * 1024 * 1024) { toast('File size must be under 4MB', 'error'); return; }
+        selectedFile = f;
+        document.getElementById('file-name').textContent = f.name;
+        document.getElementById('file-size').textContent = (f.size / 1024).toFixed(1) + ' KB';
+        fileBar.style.display = 'flex';
+        uploadSubmitBtn.style.display = 'inline-flex';
+      }
+
+      uploadSubmitBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+        uploadPanel.style.display = 'none';
+        reportRoot.style.display = 'none';
+        loadingBox.style.display = '';
+        document.getElementById('loading-text').textContent = 'Reading & extracting your resume across all sections...';
+
+        const fd = new FormData();
+        fd.append('resume', selectedFile);
+        try {
+          const parsed = await apiFetch('/api/upload', { method: 'POST', body: fd });
+          resume = parsed;
+          analysis = null;
+          rxState.set('resume', parsed);
+          rxState.clearCandidateAnalyses();
+          rxState.set('resume_view_lang_en', parsed);
+          loadingBox.style.display = 'none';
+          toast('Resume extracted successfully', 'success');
+
+          if (activeReportLang !== 'en') {
+            await renderForLanguage(activeReportLang, true);
+          } else {
+            renderExtracted(parsed);
+            await runDeepAnalysis('en');
+          }
+        } catch (e) {
+          loadingBox.style.display = 'none';
+          uploadPanel.style.display = '';
+          toast(e.message || 'Upload failed', 'error');
+        }
+      });
+
+      async function runDeepAnalysis(langOverride) {
+        if (!resume) return;
+        const langToUse = typeof langOverride === 'string' ? langOverride : activeReportLang;
+        deepReport.style.display = 'none';
+        deepLoading.style.display = '';
+        document.getElementById('run-deep-btn').disabled = true;
+        document.getElementById('run-deep-btn-2').disabled = true;
+
+        try {
+          const jd = (document.getElementById('opt-jd-input').value || '').trim();
+          const data = await apiFetch('/api/resume-analysis', {
+            method: 'POST',
+            body: JSON.stringify({
+              resume: resume,
+              job_description: jd,
+              ai_prefs: rxSettings.aiPrefs(langToUse),
+            }),
           });
-          html += '</div>';
+          analysis = data;
+          rxState.set('resume_analysis', data);
+          rxState.clearLanguageVariants('resume_analysis');
+          rxState.set('resume_analysis_lang_' + langToUse, data);
+          deepLoading.style.display = 'none';
+          renderDeepReport(data);
+          toast('Deep resume analysis ready', 'success');
+        } catch (e) {
+          deepLoading.style.display = 'none';
+          toast(e.message || 'Could not generate deep analysis', 'error');
+        } finally {
+          document.getElementById('run-deep-btn').disabled = false;
+          document.getElementById('run-deep-btn-2').disabled = false;
         }
-        el.innerHTML = html;
       }
 
-      function renderExperience(experience) {
-        var el = document.getElementById('experience-section');
-        if (!experience.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No experience found</p>';
-          return;
-        }
-        var html = '<div class="timeline">';
-        experience.forEach(function (exp) {
-          html += '<div class="timeline-item">';
-          html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);">' + esc(exp.title || exp.role || '') + '</div>';
-          html += '<div style="font-size:var(--text-sm);color:var(--primary);">' + esc(exp.company || '') + '</div>';
-          if (exp.duration || exp.period) {
-            html += '<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">' + esc(exp.duration || exp.period || '') + '</div>';
-          }
-          if (exp.description) {
-            html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:var(--space-2);line-height:1.5;">' + esc(exp.description) + '</p>';
-          }
-          html += '</div>';
-        });
-        html += '</div>';
-        el.innerHTML = html;
+      document.getElementById('run-deep-btn').addEventListener('click', () => runDeepAnalysis(activeReportLang));
+      document.getElementById('run-deep-btn-2').addEventListener('click', () => runDeepAnalysis(activeReportLang));
+
+      function renderExtracted(data) {
+        reportRoot.style.display = '';
+        document.getElementById('toggle-upload-btn').style.display = '';
+        document.getElementById('ask-rumi-btn').style.display = '';
+        document.getElementById('print-btn').style.display = '';
+        document.getElementById('run-deep-btn').style.display = '';
+
+        const domainLabel = [data.detected_field, data.detected_role].filter(Boolean).join(' · ') || 'General Professional';
+        document.getElementById('ov-domain').textContent = domainLabel;
+        document.getElementById('ov-name').textContent = data.name || 'Candidate Profile';
+        const contacts = [data.email, data.phone, data.location].filter(Boolean).join(' · ');
+        document.getElementById('ov-contact').textContent = contacts || 'Contact details not listed';
+        document.getElementById('ov-exp').textContent = (data.total_experience_years || 0) + ' yrs experience';
+        document.getElementById('ov-strength').textContent = 'Profile Strength: ' + (data.profile_strength ?? resume.profile_strength ?? '--') + '%';
+        document.getElementById('ov-headline').textContent = data.summary || 'Run Deep AI Review below for domain-tailored evaluation, readability insights, and rewrite suggestions.';
+        matchRing('ats-ring', data.profile_strength || resume.profile_strength || 0, 'var(--primary)');
+
+        const skills = data.skills || [];
+        document.getElementById('extracted-skills').innerHTML = skills.length
+          ? '<div class="tags">' + skills.map(s => `<span class="tag">${esc(s)}</span>`).join('') + '</div>'
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No skills listed on resume.</p>';
+
+        const edu = data.education || [];
+        document.getElementById('extracted-edu').innerHTML = edu.length
+          ? edu.map(ed => {
+              if (typeof ed === 'string') return `<div class="list-item">${esc(ed)}</div>`;
+              return `
+                <div class="list-item">
+                  <div style="font-weight:600;color:var(--text);">${esc(ed.degree || 'Qualification')}</div>
+                  <div style="font-size:var(--text-xs);color:var(--text-secondary);margin-top:2px;">
+                    ${esc(ed.institution || '')}${ed.year ? ' · ' + esc(ed.year) : ''}${ed.score ? ' · ' + esc(ed.score) : ''}
+                  </div>
+                </div>`;
+            }).join('')
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No formal education entries extracted.</p>';
+
+        const exps = data.experience || [];
+        document.getElementById('extracted-exp').innerHTML = exps.length
+          ? '<div class="timeline">' + exps.map(e => `
+              <div class="timeline-item">
+                <div style="font-weight:600;color:var(--text);">${esc(e.role || '')}</div>
+                <div style="font-size:var(--text-xs);color:var(--primary);font-weight:600;">${esc(e.company || '')} ${e.duration ? '· ' + esc(e.duration) : ''}</div>
+                ${e.description ? `<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:4px;">${esc(e.description)}</p>` : ''}
+              </div>`).join('') + '</div>'
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No work/teaching/internship experience listed (Fresher / Student profile).</p>';
+
+        const projs = data.projects || [];
+        document.getElementById('extracted-projects').innerHTML = projs.length
+          ? projs.map(p => `<div class="list-item">${esc(typeof p === 'string' ? p : (p.name || p.title || ''))}</div>`).join('')
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No standalone projects or initiatives listed.</p>';
+
+        const certs = data.certifications || [];
+        document.getElementById('extracted-certs').innerHTML = certs.length
+          ? certs.map(c => `<div class="list-item">${esc(typeof c === 'string' ? c : (c.name || ''))}</div>`).join('')
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No certifications or licenses listed.</p>';
+
+        const achs = data.achievements || [];
+        document.getElementById('extracted-achievements').innerHTML = achs.length
+          ? achs.map(a => `<div class="list-item">${esc(typeof a === 'string' ? a : (a.title || a.name || ''))}</div>`).join('')
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No additional awards, workshops, or languages listed.</p>';
       }
 
-      function renderProjects(projects) {
-        var el = document.getElementById('projects-section');
-        if (!projects.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No projects found</p>';
-          return;
+      function renderDeepReport(rep) {
+        deepReport.style.display = '';
+        if (rep.detected_domain) {
+          document.getElementById('ov-domain').textContent = rep.detected_domain;
         }
-        var html = '<div class="list">';
-        projects.forEach(function (p) {
-          html += '<div class="list-item" style="padding:var(--space-3) 0;border-bottom:1px solid var(--border);">';
-          html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);">' + esc(p.name || p.title || '') + '</div>';
-          if (p.description) {
-            html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;line-height:1.5;">' + esc(p.description) + '</p>';
-          }
-          var techs = p.tech || p.technologies;
-          if (techs && Array.isArray(techs)) {
-            html += '<div class="tags" style="margin-top:var(--space-2);">';
-            techs.forEach(function (t) {
-              html += '<span class="tag">' + esc(t) + '</span>';
-            });
-            html += '</div>';
-          }
-          html += '</div>';
-        });
-        html += '</div>';
-        el.innerHTML = html;
-      }
+        const ov = rep.overview || {};
+        if (ov.headline) {
+          document.getElementById('ov-headline').textContent =
+            ov.headline + (ov.experience_summary ? ' — ' + ov.experience_summary : '');
+        }
 
-      function renderCerts(certs) {
-        var el = document.getElementById('certs-section');
-        if (!certs.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No certifications found</p>';
-          return;
+        const ats = rep.ats_readability || {};
+        const atsScore = ats.estimated_score ?? 0;
+        const atsColor = atsScore >= 75 ? 'var(--green)' : atsScore >= 55 ? 'var(--amber)' : 'var(--red)';
+        matchRing('ats-ring', atsScore, atsColor);
+        document.getElementById('ats-label').textContent = ats.label || 'Estimated Readability';
+
+        // B. Summary Evaluation
+        const se = rep.summary_evaluation || {};
+        document.getElementById('sec-summary-eval').innerHTML = `
+          <div style="margin-bottom:10px;"><span class="badge badge-blue">${esc(se.clarity_status || 'Reviewed')}</span></div>
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:12px;">${esc(se.evaluation || '')}</p>
+          ${(se.missing_elements || []).length ? `
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Missing Information</div>
+            <div class="tags" style="margin-bottom:12px;">${se.missing_elements.map(m => `<span class="tag tag-missing">${esc(m)}</span>`).join('')}</div>` : ''}
+          ${se.suggested_summary ? `
+            <div style="padding:12px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);font-size:var(--text-sm);color:var(--text);">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--primary);margin-bottom:4px;">Suggested Summary Draft</div>
+              ${esc(se.suggested_summary)}
+            </div>` : ''}`;
+
+        // G. ATS Readability
+        document.getElementById('sec-ats-eval').innerHTML = `
+          <div class="notice-banner" style="margin-bottom:12px;">${esc(ats.disclaimer || '')}</div>
+          <div style="font-size:var(--text-sm);color:var(--text);margin-bottom:8px;"><strong>Completeness:</strong> ${esc(ats.section_completeness || '')}</div>
+          ${(ats.formatting_observations || []).map(o => `<div class="list-item" style="padding:6px 0;">&bull; ${esc(o)}</div>`).join('')}
+          ${ats.jd_alignment_notes ? `<div style="margin-top:10px;font-size:var(--text-sm);color:var(--text-secondary);"><strong>Alignment Notes:</strong> ${esc(ats.jd_alignment_notes)}</div>` : ''}`;
+
+        // C. Domain-Adaptive Skill Groups (supports both skill_groups array & legacy categorized_skills dict)
+        let groups = Array.isArray(rep.skill_groups) && rep.skill_groups.length ? rep.skill_groups : [];
+        if (!groups.length && rep.categorized_skills && typeof rep.categorized_skills === 'object') {
+          groups = Object.entries(rep.categorized_skills)
+            .filter(([, arr]) => Array.isArray(arr) && arr.length)
+            .map(([k, arr]) => ({ category: k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), skills: arr }));
         }
-        var html = '<div class="list">';
-        certs.forEach(function (c) {
-          html += '<div class="list-item" style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) 0;border-bottom:1px solid var(--border);">';
-          html += '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-          html += '<div>';
-          html += '<div style="font-weight:500;font-size:var(--text-base);color:var(--text);">' + esc(c.name || c) + '</div>';
-          if (c.issuer || c.organization) {
-            html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(c.issuer || c.organization) + '</div>';
-          }
-          html += '</div>';
-          html += '</div>';
-        });
-        html += '</div>';
-        el.innerHTML = html;
+        const catHtml = groups
+          .filter(g => g && Array.isArray(g.skills) && g.skills.length)
+          .map(g => `
+            <div style="padding:12px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border-subtle);">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">${esc(g.category)}</div>
+              <div class="tags">${g.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div>
+            </div>`).join('');
+        document.getElementById('sec-cat-skills').innerHTML = catHtml || '<p class="text-muted" style="font-size:var(--text-sm);">No categorized skills returned.</p>';
+
+        // D. Experience Analysis
+        const ea = rep.experience_analysis || {};
+        document.getElementById('sec-exp-critique').innerHTML = `
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:10px;">${esc(ea.clarity_notes || '')}</p>
+          ${(ea.missing_measurable_outcomes || []).length ? `
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--amber);margin-bottom:6px;">Where Concrete Outcomes Help</div>
+            ${ea.missing_measurable_outcomes.map(x => `<div class="list-item" style="padding:6px 0;">&rarr; ${esc(x)}</div>`).join('')}` : ''}
+          ${(ea.tips || []).map(x => `<div class="list-item" style="padding:6px 0;">&bull; ${esc(x)}</div>`).join('')}`;
+
+        // E. Projects / Initiatives Analysis
+        const pa = rep.projects_analysis || {};
+        document.getElementById('sec-proj-critique').innerHTML = `
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:10px;">${esc(pa.contribution_clarity || '')}</p>
+          ${(pa.recommendations || []).map(x => `<div class="list-item" style="padding:6px 0;">&rarr; ${esc(x)}</div>`).join('')}`;
+
+        // F. Education & Credentials Review
+        const edc = rep.education_certifications || {};
+        document.getElementById('sec-edu-critique').innerHTML = `
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:10px;">${esc(edc.notes || ov.education_overview || '')}</p>
+          ${(edc.suggestions || []).map(x => `<div class="list-item" style="padding:6px 0;">&rarr; ${esc(x)}</div>`).join('')}`;
+
+        // H, I, J
+        document.getElementById('sec-strengths').innerHTML = (rep.strengths || []).map(s => `<div class="list-item" style="padding:7px 0;">+ ${esc(s)}</div>`).join('') || '<p class="text-muted">None listed</p>';
+        document.getElementById('sec-weaknesses').innerHTML = (rep.weaknesses || []).map(w => `<div class="list-item" style="padding:7px 0;">- ${esc(w)}</div>`).join('') || '<p class="text-muted">None listed</p>';
+        document.getElementById('sec-improvements').innerHTML = (rep.improvement_suggestions || []).map(i => `<div class="list-item" style="padding:7px 0;">&rarr; ${esc(i)}</div>`).join('') || '<p class="text-muted">None listed</p>';
+
+        // K. Rewrites
+        const rewrites = rep.rewrite_suggestions || [];
+        document.getElementById('sec-rewrites').innerHTML = rewrites.length
+          ? rewrites.map(rw => `
+            <div class="rewrite-card">
+              <div style="margin-bottom:8px;"><span class="badge badge-default">${esc(rw.section || 'Section')}</span></div>
+              <div class="grid grid-2" style="gap:12px;">
+                <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--border);">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Current</div>
+                  <div style="font-size:var(--text-sm);color:var(--text-secondary);">${esc(rw.original || '')}</div>
+                </div>
+                <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--green-border);">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--green);margin-bottom:4px;">Suggested Wording</div>
+                  <div style="font-size:var(--text-sm);color:var(--text);">${esc(rw.improved || '')}</div>
+                </div>
+              </div>
+              ${rw.why ? `<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:8px;"><strong>Why:</strong> ${esc(rw.why)}</div>` : ''}
+            </div>`).join('')
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No wording rewrites needed right now.</p>';
       }
     })();
   </script>

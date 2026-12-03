@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Hiring Analytics — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+</head>
+<body>
+  <div class="layout">
+    {% include 'hr/sidebar.html' with context %}
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1 data-i18n="nav.hr_analytics">Hiring Analytics</h1>
+            <p>Real metrics derived exclusively from your uploaded candidates, jobs, and AI shortlists</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="/hr/reports" class="btn btn-sm">Export Reports</a>
+        </div>
+      </div>
+
+      <div id="empty-state" class="empty" style="display:none;">
+        <h3>No recruiting data to analyze yet</h3>
+        <p>Create at least one job opening or upload candidate resumes to generate real pool analytics.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <a href="/hr/jobs/create" class="btn btn-primary btn-sm">Create Job</a>
+          <a href="/hr/candidates" class="btn btn-sm">Upload Candidates</a>
+        </div>
+      </div>
+
+      <div id="analytics-root" style="display:none;">
+        <div class="grid grid-4" style="margin-bottom:20px;">
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Open Roles</span></div>
+            <div class="stat-value" id="a-open-jobs">0</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="a-total-jobs">0 total jobs</div>
+          </div>
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Candidate Pool</span></div>
+            <div class="stat-value" id="a-cands">0</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Parsed resumes</div>
+          </div>
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Avg Experience</span></div>
+            <div class="stat-value" id="a-avg-exp">--</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Across candidate pool</div>
+          </div>
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Strong Shortlists</span></div>
+            <div class="stat-value" id="a-strong">0</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="a-ranked-sub">0 ranked in latest run</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Top Skills Across Candidate Pool</div>
+              <span class="text-muted" style="font-size:var(--text-xs);">Frequency by resume</span>
+            </div>
+            <div id="skills-chart"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Experience Distribution</div>
+              <span class="text-muted" style="font-size:var(--text-xs);">Parsed total years</span>
+            </div>
+            <div id="exp-chart" style="margin-bottom:22px;"></div>
+            <div style="border-top:1px solid var(--border-subtle);padding-top:16px;">
+              <div class="card-title" style="margin-bottom:10px;">Latest Shortlist Tier Breakdown</div>
+              <div id="tier-chart"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">Job Skill Coverage Overview</div>
+            <span class="text-muted" style="font-size:var(--text-xs);">How many uploaded candidates hold at least one required skill</span>
+          </div>
+          <div id="job-coverage"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (async function () {
+      let jobs = rxState.get('hr_jobs', []);
+      let cands = rxState.get('hr_candidates', []);
+      let matches = rxState.get('hr_matches', []);
+
+      try {
+        const [srvJobs, srvCands] = await Promise.all([apiFetch('/api/hr/jobs'), apiFetch('/api/hr/candidates')]);
+        if (Array.isArray(srvJobs) && srvJobs.length >= jobs.length) jobs = srvJobs;
+        if (Array.isArray(srvCands) && srvCands.length >= cands.length) cands = srvCands;
+      } catch (e) {}
+
+      if (!jobs.length && !cands.length) {
+        document.getElementById('empty-state').style.display = '';
+        return;
+      }
+
+      document.getElementById('analytics-root').style.display = '';
+      const openJobs = jobs.filter(j => (j.status || 'Open') === 'Open').length;
+      document.getElementById('a-open-jobs').textContent = openJobs;
+      document.getElementById('a-total-jobs').textContent = `${jobs.length} total job(s)`;
+      document.getElementById('a-cands').textContent = cands.length;
+
+      if (cands.length) {
+        const avgExp = (cands.reduce((a, c) => a + (Number(c.total_experience_years) || 0), 0) / cands.length).toFixed(1);
+        document.getElementById('a-avg-exp').textContent = avgExp + 'y';
+      }
+
+      const strong = matches.filter(m => m.category === 'strong').length;
+      const potential = matches.filter(m => m.category === 'potential').length;
+      const weak = matches.filter(m => m.category === 'weak').length;
+      document.getElementById('a-strong').textContent = strong;
+      document.getElementById('a-ranked-sub').textContent = `${matches.length} ranked in latest run`;
+
+      // Skill frequency
+      const counts = {};
+      cands.forEach(c => {
+        (c.skills || []).forEach(s => {
+          const k = String(s).trim();
+          if (k) counts[k] = (counts[k] || 0) + 1;
+        });
+      });
+      const topSkills = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const maxSkill = topSkills.length ? topSkills[0][1] : 1;
+
+      document.getElementById('skills-chart').innerHTML = topSkills.length
+        ? topSkills.map(([skill, cnt]) => `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);margin-bottom:4px;">
+                <strong style="color:var(--text);">${esc(skill)}</strong>
+                <span class="mono text-muted">${cnt} candidate${cnt !== 1 ? 's' : ''}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${Math.round((cnt / maxSkill) * 100)}%"></div></div>
+            </div>`).join('')
+        : '<p class="text-muted" style="font-size:var(--text-sm);">Upload candidate resumes to view skill distribution.</p>';
+
+      // Experience buckets
+      const buckets = [
+        { label: '0 – 1 yrs (Early Career / Freshers)', count: cands.filter(c => (c.total_experience_years || 0) < 2).length },
+        { label: '2 – 4 yrs (Mid-Level)', count: cands.filter(c => (c.total_experience_years || 0) >= 2 && (c.total_experience_years || 0) < 5).length },
+        { label: '5+ yrs (Senior)', count: cands.filter(c => (c.total_experience_years || 0) >= 5).length },
+      ];
+      document.getElementById('exp-chart').innerHTML = cands.length
+        ? buckets.map(b => `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);margin-bottom:4px;">
+                <span>${esc(b.label)}</span>
+                <span class="mono">${b.count}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${Math.round((b.count / Math.max(1, cands.length)) * 100)}%"></div></div>
+            </div>`).join('')
+        : '<p class="text-muted" style="font-size:var(--text-sm);">No candidates uploaded yet.</p>';
+
+      // Shortlist tiers
+      document.getElementById('tier-chart').innerHTML = matches.length
+        ? `<div style="display:flex;gap:10px;flex-wrap:wrap;">
+             <span class="badge badge-green mono">Strong: ${strong}</span>
+             <span class="badge badge-amber mono">Potential: ${potential}</span>
+             <span class="badge badge-red mono">Weak: ${weak}</span>
+           </div>`
+        : '<p class="text-muted" style="font-size:var(--text-sm);">Run AI Shortlisting on a job to see tier statistics.</p>';
+
+      // Job coverage
+      document.getElementById('job-coverage').innerHTML = jobs.length
+        ? `<div class="table-wrap"><table><thead><tr><th>Job Title</th><th>Status</th><th>Required Skills</th><th>Pool Overlap</th></tr></thead><tbody>` +
+          jobs.map(j => {
+            const reqs = (j.required_skills || []).map(s => s.toLowerCase());
+            const matchedCands = reqs.length
+              ? cands.filter(c => (c.skills || []).some(s => reqs.includes(String(s).toLowerCase()))).length
+              : 0;
+            const st = j.status || 'Open';
+            const stCls = st === 'Open' ? 'badge-green' : st === 'Paused' ? 'badge-amber' : 'badge-default';
+            return `<tr>
+              <td style="font-weight:600;color:var(--text);">${esc(j.title)} <span class="text-muted" style="font-weight:400;">· ${esc(j.company)}</span></td>
+              <td><span class="badge ${stCls}">${esc(st)}</span></td>
+              <td class="mono">${reqs.length}</td>
+              <td class="mono">${matchedCands}/${cands.length} candidates</td>
+            </tr>`;
+          }).join('') + `</tbody></table></div>`
+        : '<p class="text-muted" style="font-size:var(--text-sm);">No job openings created yet.</p>';
+    })();
+  </script>
+</body>
+</html>

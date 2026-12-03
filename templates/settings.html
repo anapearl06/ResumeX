@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Settings — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+  <style>
+    .settings-grid { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: start; }
+    .settings-nav { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 4px; }
+    .settings-nav a {
+      padding: 8px 12px; border-radius: var(--radius-sm); font-size: var(--text-sm);
+      color: var(--text-secondary); font-weight: 500;
+    }
+    .settings-nav a:hover { background: var(--primary-soft); color: var(--primary); }
+    .theme-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .theme-card-btn {
+      text-align: left; padding: 14px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--bg);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .theme-card-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .theme-card-btn.active { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-ring); background: var(--surface); }
+    .swatch-pair { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .swatch-chip { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border-strong); }
+    .swatch-photo {
+      flex: 1; height: 22px; border-radius: 5px; border: 1px solid var(--border);
+      background-image: url('/static/img/resume-desk-bg.jpg');
+      background-size: cover; background-position: right center;
+    }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 0; border-bottom: 1px solid var(--border-subtle);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+    @media (max-width: 900px) {
+      .settings-grid { grid-template-columns: 1fr; }
+      .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
+      .theme-cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 540px) {
+      .theme-cards-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    {% if portal == 'hr' %}
+      {% include 'hr/sidebar.html' with context %}
+    {% else %}
+      {% include 'candidate/sidebar.html' with context %}
+    {% endif %}
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1 data-i18n="nav.settings">Settings</h1>
+            <p>Customize natural themes, resume-desk backdrop, English / हिन्दी / Bilingual mode, and AI preferences</p>
+          </div>
+        </div>
+        <div class="topbar-actions"></div>
+      </div>
+
+      <div class="settings-grid">
+        <nav class="settings-nav card" style="padding:10px;" aria-label="Settings sections">
+          <a href="#sec-appearance">Appearance &amp; Backdrop</a>
+          <a href="#sec-language">Language (EN / हिं / Bilingual)</a>
+          <a href="#sec-ai">AI Preferences</a>
+          <a href="#sec-profile">Profile Defaults</a>
+          <a href="#sec-notifications">Notifications</a>
+          <a href="#sec-privacy">Privacy &amp; Data</a>
+        </nav>
+
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <!-- A. Appearance & Desk Backdrop -->
+          <section id="sec-appearance" class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Appearance &amp; Themes</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Six tactile, natural studio palettes paired with our resume-desk photography</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div class="mode-segmented" style="width:205px;margin:0;" id="settings-mode-group">
+                  <button type="button" class="mode-seg-btn" data-mode-val="light">Light</button>
+                  <button type="button" class="mode-seg-btn" data-mode-val="dark">Dark</button>
+                  <button type="button" class="mode-seg-btn" data-mode-val="system">System</button>
+                </div>
+                <div class="mode-segmented" style="width:195px;margin:0;grid-template-columns:1fr 1fr;" id="settings-backdrop-group">
+                  <button type="button" class="mode-seg-btn backdrop-seg-btn" data-backdrop-val="photo">Desk Photo</button>
+                  <button type="button" class="mode-seg-btn backdrop-seg-btn" data-backdrop-val="minimal">Plain Paper</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Desk Theme Banner Preview -->
+            <div class="desk-banner-card" style="margin-bottom:14px;">
+              <div class="desk-banner-scrim" style="padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary);">Live Workspace Preview</div>
+                  <div style="font-family:var(--font-display);font-size:1.15rem;font-weight:600;color:var(--text);margin-top:2px;" id="preview-theme-title">Warm Paper</div>
+                  <div style="font-size:var(--text-xs);color:var(--text-secondary);margin-top:2px;">Natural oak desk, woven linen mat &amp; cotton resume sheets adapt gently to every theme.</div>
+                </div>
+                <span class="badge badge-green" id="preview-backdrop-badge">Desk Backdrop Active</span>
+              </div>
+            </div>
+
+            <div id="theme-cards" class="theme-cards-grid"></div>
+          </section>
+
+          <!-- B. Language (English / हिन्दी / Bilingual) -->
+          <section id="sec-language" class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Interface Language</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Switch between English, हिन्दी (Hindi), and Bilingual (English + हिन्दी) for UI and Resume Analysis</div>
+              </div>
+            </div>
+            <div class="grid grid-2">
+              <div class="input-group" style="margin:0;">
+                <label for="s-ui-lang">Application &amp; UI Language</label>
+                <select id="s-ui-lang" class="input">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="bilingual">Bilingual · द्विभाषी (English + हिन्दी)</option>
+                </select>
+              </div>
+              <div class="input-group" style="margin:0;">
+                <label for="s-ai-lang">Resume Analysis &amp; Rumi Language</label>
+                <select id="s-ai-lang" class="input">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Natural Hindi — देवनागरी)</option>
+                  <option value="bilingual">Bilingual (English + हिन्दी साथ में)</option>
+                  <option value="hinglish">Hinglish (Conversational Roman)</option>
+                </select>
+              </div>
+            </div>
+            <div class="notice-banner" style="margin-top:14px;">
+              <strong>Tip:</strong> You can also switch or convert any generated Resume Analysis between <strong>English</strong>, <strong>हिन्दी</strong>, and <strong>Bilingual (EN+हिं)</strong> directly from the top bar on any page!
+            </div>
+          </section>
+
+          <!-- C. AI Preferences -->
+          <section id="sec-ai" class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">AI &amp; Rumi Preferences</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Applied to Resume Analysis, Skill Gaps, Interview Prep, Assessments, Shortlisting, and Rumi</div>
+              </div>
+            </div>
+            <div class="grid grid-2">
+              <div class="input-group">
+                <label for="s-ai-style">Response Length &amp; Style</label>
+                <select id="s-ai-style" class="input">
+                  <option value="concise">Concise &amp; scannable</option>
+                  <option value="detailed">Detailed &amp; thorough</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="s-ai-tone">Explanation Level</label>
+                <select id="s-ai-tone" class="input">
+                  <option value="simple">Simple &amp; approachable (All Fields)</option>
+                  <option value="technical">Domain-precise &amp; specialist</option>
+                </select>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-size:var(--text-sm);font-weight:600;color:var(--text);">Show Rumi quick-prompt suggestions</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);">Display contextual starter prompts inside the Rumi chat panel</div>
+              </div>
+              <input type="checkbox" id="s-rumi-sug">
+            </div>
+          </section>
+
+          <!-- D. Profile Preferences -->
+          <section id="sec-profile" class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Profile Defaults</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Optional defaults for any career domain (leave blank to auto-detect from your resume)</div>
+              </div>
+            </div>
+            <div class="grid grid-2">
+              <div class="input-group" style="margin:0;">
+                <label for="s-pref-role">Preferred Target Role (Any Field)</label>
+                <input id="s-pref-role" class="input" placeholder="e.g. School Teacher, Full Stack Developer, Accountant, Nurse">
+              </div>
+              <div class="input-group" style="margin:0;">
+                <label for="s-hr-org">Default Organization / Institution (Recruiter)</label>
+                <input id="s-hr-org" class="input" placeholder="e.g. Delhi Public School / Campus Placement Cell / Acme Corp">
+              </div>
+            </div>
+            <div style="margin-top:14px;">
+              <button type="button" id="save-profile-btn" class="btn btn-primary btn-sm">Save Profile Defaults</button>
+            </div>
+          </section>
+
+          <!-- E. Notifications -->
+          <section id="sec-notifications" class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">In-Browser Notifications</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Local UI alerts only — ResumeX does not send external emails or push notifications</div>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-size:var(--text-sm);font-weight:600;color:var(--text);">Show success &amp; status toast notifications</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);">Error alerts always remain enabled so issues are never hidden</div>
+              </div>
+              <input type="checkbox" id="s-notif-toasts">
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-size:var(--text-sm);font-weight:600;color:var(--text);">Show incomplete assessment draft reminder</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);">Displays a helpful dashboard banner if you have an unfinished browser session</div>
+              </div>
+              <input type="checkbox" id="s-notif-assess">
+            </div>
+          </section>
+
+          <!-- F. Privacy & Data -->
+          <section id="sec-privacy" class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Privacy &amp; Local Data</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Transparent control over what lives in your browser</div>
+              </div>
+              <span class="badge badge-default mono" id="storage-usage">0 KB used</span>
+            </div>
+            <div class="notice-banner" style="margin-bottom:16px;">
+              <strong>Serverless &amp; Local Storage:</strong> Parsed resumes, translated report caches, HR jobs/candidates, and theme settings are stored locally in your browser's <code>localStorage</code> so everything works fast and reliably on Vercel Serverless deployments.
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="clear-cand-btn" class="btn btn-sm">Clear Candidate Cache</button>
+              <button type="button" id="clear-hr-btn" class="btn btn-sm">Clear Recruiter Cache</button>
+              <button type="button" id="clear-rumi-btn" class="btn btn-sm">Clear Rumi History</button>
+              <button type="button" id="clear-all-btn" class="btn btn-danger btn-sm">Reset All Local Data</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (function () {
+      const themeCardsEl = document.getElementById('theme-cards');
+      const modeGroup = document.getElementById('settings-mode-group');
+      const backdropGroup = document.getElementById('settings-backdrop-group');
+
+      function renderAppearanceSection() {
+        const curTheme = getStoredTheme();
+        const curMode = getStoredMode();
+        const curBackdrop = getStoredBackdrop();
+        const eff = resolveEffectiveMode(curMode);
+        const curObj = RX_THEMES.find(t => t.id === curTheme) || RX_THEMES[0];
+
+        document.getElementById('preview-theme-title').textContent = `${curObj.label} (${eff === 'dark' ? 'Dark' : 'Light'})`;
+        const bBadge = document.getElementById('preview-backdrop-badge');
+        bBadge.textContent = curBackdrop === 'photo' ? 'Resume Desk Photo Active' : 'Minimal Plain Paper';
+        bBadge.className = 'badge ' + (curBackdrop === 'photo' ? 'badge-green' : 'badge-default');
+
+        modeGroup.querySelectorAll('.mode-seg-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.modeVal === curMode);
+        });
+        backdropGroup.querySelectorAll('.backdrop-seg-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.backdropVal === curBackdrop);
+        });
+
+        themeCardsEl.innerHTML = RX_THEMES.map(th => {
+          const isAct = th.id === curTheme;
+          const p = eff === 'dark' ? th.darkDot : th.lightDot;
+          const b = eff === 'dark' ? th.darkBg : th.lightBg;
+          return `
+            <button type="button" class="theme-card-btn ${isAct ? 'active' : ''}" data-tid="${th.id}">
+              <div class="swatch-pair">
+                <span class="swatch-chip" style="background:${b}" title="Canvas"></span>
+                <span class="swatch-chip" style="background:${p}" title="Accent"></span>
+                <span class="swatch-photo" title="Desk Backdrop"></span>
+              </div>
+              <div style="font-weight:700;font-size:var(--text-sm);color:var(--text);">${esc(th.label)}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(th.desc)}</div>
+            </button>`;
+        }).join('');
+
+        themeCardsEl.querySelectorAll('.theme-card-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyTheme(btn.dataset.tid);
+            renderAppearanceSection();
+          });
+        });
+      }
+
+      modeGroup.querySelectorAll('.mode-seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyMode(btn.dataset.modeVal);
+          renderAppearanceSection();
+        });
+      });
+
+      backdropGroup.querySelectorAll('.backdrop-seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyBackdrop(btn.dataset.backdropVal);
+          renderAppearanceSection();
+        });
+      });
+
+      document.addEventListener('rx:appearance-changed', renderAppearanceSection);
+      renderAppearanceSection();
+
+      const uiLang = document.getElementById('s-ui-lang');
+      const aiLang = document.getElementById('s-ai-lang');
+      const aiStyle = document.getElementById('s-ai-style');
+      const aiTone = document.getElementById('s-ai-tone');
+      const rumiSug = document.getElementById('s-rumi-sug');
+      const prefRole = document.getElementById('s-pref-role');
+      const hrOrg = document.getElementById('s-hr-org');
+      const notifToasts = document.getElementById('s-notif-toasts');
+      const notifAssess = document.getElementById('s-notif-assess');
+
+      function hydrateSettingsForm() {
+        const s = rxSettings.get();
+        uiLang.value = ['en', 'hi', 'bilingual'].includes(s.ui_lang) ? s.ui_lang : 'en';
+        aiLang.value = ['en', 'hi', 'bilingual', 'hinglish'].includes(s.ai_lang) ? s.ai_lang : 'en';
+        aiStyle.value = s.ai_style || 'concise';
+        aiTone.value = s.ai_tone || 'simple';
+        rumiSug.checked = s.rumi_suggestions !== false;
+        prefRole.value = s.preferred_role || '';
+        hrOrg.value = s.recruiter_org || '';
+        notifToasts.checked = s.notif_toasts !== false;
+        notifAssess.checked = s.notif_assessment_banner !== false;
+      }
+      hydrateSettingsForm();
+      document.addEventListener('rx:settings-changed', hydrateSettingsForm);
+
+      uiLang.addEventListener('change', () => {
+        aiLang.value = uiLang.value;
+        rxSettings.update({ ui_lang: uiLang.value, ai_lang: uiLang.value });
+        toast(
+          uiLang.value === 'hi' ? 'भाषा हिन्दी में बदल दी गई'
+            : uiLang.value === 'bilingual' ? 'Bilingual (English + हिन्दी) mode enabled'
+            : 'Language switched to English',
+          'success'
+        );
+      });
+      aiLang.addEventListener('change', () => {
+        rxSettings.update({ ai_lang: aiLang.value });
+        toast('AI response language updated', 'success');
+      });
+      aiStyle.addEventListener('change', () => {
+        rxSettings.update({ ai_style: aiStyle.value });
+        toast('AI response style saved', 'success');
+      });
+      aiTone.addEventListener('change', () => {
+        rxSettings.update({ ai_tone: aiTone.value });
+        toast('AI explanation tone saved', 'success');
+      });
+      rumiSug.addEventListener('change', () => {
+        rxSettings.update({ rumi_suggestions: rumiSug.checked });
+      });
+      notifToasts.addEventListener('change', () => {
+        rxSettings.update({ notif_toasts: notifToasts.checked });
+      });
+      notifAssess.addEventListener('change', () => {
+        rxSettings.update({ notif_assessment_banner: notifAssess.checked });
+      });
+
+      document.getElementById('save-profile-btn').addEventListener('click', () => {
+        rxSettings.update({
+          preferred_role: prefRole.value.trim(),
+          recruiter_org: hrOrg.value.trim(),
+        });
+        toast('Profile defaults saved', 'success');
+      });
+
+      function updateStorageMeter() {
+        try {
+          let bytes = 0;
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            bytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+          }
+          document.getElementById('storage-usage').textContent = (bytes / 1024).toFixed(1) + ' KB stored locally';
+        } catch (e) {}
+      }
+      updateStorageMeter();
+
+      document.getElementById('clear-cand-btn').addEventListener('click', () => {
+        rxState.clearAllCandidate();
+        updateStorageMeter();
+        toast('Candidate local cache cleared', 'success');
+      });
+      document.getElementById('clear-hr-btn').addEventListener('click', () => {
+        rxState.clearAllHR();
+        updateStorageMeter();
+        toast('Recruiter local cache cleared', 'success');
+      });
+      document.getElementById('clear-rumi-btn').addEventListener('click', () => {
+        rxState.set('rumi_chat_candidate', null);
+        rxState.set('rumi_chat_hr', null);
+        rxState.set('rumi_chat_landing', null);
+        updateStorageMeter();
+        toast('Rumi chat history cleared', 'success');
+      });
+      document.getElementById('clear-all-btn').addEventListener('click', () => {
+        rxState.clearAllCandidate();
+        rxState.clearAllHR();
+        rxState.set('rumi_chat_candidate', null);
+        rxState.set('rumi_chat_hr', null);
+        rxState.set('rumi_chat_landing', null);
+        localStorage.removeItem(SETTINGS_STORAGE_KEY);
+        updateStorageMeter();
+        toast('All local ResumeX data cleared', 'success');
+      });
+    })();
+  </script>
+</body>
+</html>

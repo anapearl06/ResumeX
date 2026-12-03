@@ -1,15 +1,14 @@
 [project]
-name = "day5"
-version = "0.1.0"
-description = "Add your description here"
+name = "resumex"
+version = "2.1.0"
+description = "Universal Career Intelligence, Resume Analysis & Recruitment Platform"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = [
-    "groq>=1.5.0",
-    "pydantic>=2.13.4",
-    "pymupdf>=1.28.0",
-    "pypdf>=6.14.2",
-    "python-docx>=1.2.0",
-    "python-dotenv>=1.2.2",
-    "flask>=3.1.0",
+    "flask>=3.0.0",
+    "groq>=0.11.0",
+    "pydantic>=2.7.0",
+    "pymupdf>=1.24.0",
+    "python-docx>=1.1.0",
+    "python-dotenv>=1.0.0",
 ]

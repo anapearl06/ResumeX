@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Mock Interview — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <div class="layout">
+    {% include 'candidate/sidebar.html' with context %}
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1>AI Mock Interview</h1>
+            <p>Interactive written Q&amp;A session with AI evaluation on correctness, depth &amp; clarity</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="/candidate/assessment" class="btn btn-sm">Assessment Dashboard</a>
+        </div>
+      </div>
+
+      <div class="card animate-in" style="margin-bottom:20px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <input id="role-input" class="input" placeholder="Enter any target role (e.g. School Teacher, Full Stack Developer, Accountant, Nurse)" value="" style="flex:1;min-width:220px;">
+          <button id="start-btn" class="btn btn-primary">Start Written Mock Interview</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">
+          Mode: Written Interactive Evaluation (questions adapt to your uploaded resume if available).
+        </div>
+      </div>
+
+      <div id="loading" style="display:none;text-align:center;padding:48px 0;">
+        <div class="spinner"></div>
+        <p class="text-muted" style="margin-top:12px;font-size:var(--text-sm);">Preparing personalized mock interview questions...</p>
+      </div>
+
+      <div id="session-area" style="display:none;"></div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (function () {
+      const startBtn = document.getElementById('start-btn');
+      const roleInput = document.getElementById('role-input');
+      const loading = document.getElementById('loading');
+      const sessionArea = document.getElementById('session-area');
+      let currentSession = null;
+
+      const savedRes = rxState.get('resume');
+      const prefRole = rxSettings.get().preferred_role;
+      roleInput.value = prefRole || (savedRes && savedRes.detected_role) || 'Professional';
+
+      startBtn.addEventListener('click', async () => {
+        const role = roleInput.value.trim() || (savedRes && savedRes.detected_role) || 'Professional';
+        loading.style.display = '';
+        sessionArea.style.display = 'none';
+        startBtn.disabled = true;
+
+        try {
+          const resume = rxState.get('resume');
+          currentSession = await apiFetch('/api/assessment/mock-interview/start', {
+            method: 'POST',
+            body: JSON.stringify({ target_role: role, resume, ai_prefs: rxSettings.aiPrefs() })
+          });
+          loading.style.display = 'none';
+          startBtn.disabled = false;
+          renderQuestions();
+        } catch (e) {
+          loading.style.display = 'none';
+          startBtn.disabled = false;
+          toast(e.message || 'Could not start mock interview', 'error');
+        }
+      });
+
+      function renderQuestions() {
+        sessionArea.style.display = '';
+        sessionArea.innerHTML = currentSession.questions.map((q, idx) => `
+          <div class="card animate-in" style="margin-bottom:16px;" id="mock-card-${q.id}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+              <span class="mono badge badge-default">Question ${idx + 1}</span>
+              <span class="badge badge-blue">${esc(q.category)}</span>
+            </div>
+            <p style="font-size:var(--text-base);font-weight:600;color:var(--text);line-height:1.55;margin-bottom:12px;">${esc(q.question)}</p>
+            <textarea id="ans-${q.id}" class="input" rows="4" placeholder="Write your response as you would explain it to an interviewer..."></textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-${q.id}" onclick="submitMock('${q.id}')">Evaluate Answer</button>
+            </div>
+            <div id="eval-${q.id}" style="display:none;margin-top:14px;"></div>
+          </div>
+        `).join('');
+      }
+
+      window.submitMock = async function (qid) {
+        const ans = document.getElementById('ans-' + qid).value.trim();
+        if (ans.length < 5) {
+          toast('Please write a complete answer before submitting', 'error');
+          return;
+        }
+        const btn = document.getElementById('btn-' + qid);
+        const evalBox = document.getElementById('eval-' + qid);
+        btn.disabled = true;
+        btn.textContent = 'Evaluating...';
+
+        try {
+          const ev = await apiFetch('/api/assessment/mock-interview/evaluate', {
+            method: 'POST',
+            body: JSON.stringify({
+              session_id: currentSession.session_id,
+              sealed_session: currentSession.sealed_session || '',
+              question_id: qid,
+              answer: ans,
+              ai_prefs: rxSettings.aiPrefs()
+            })
+          });
+          btn.disabled = false;
+          btn.textContent = 'Re-evaluate Answer';
+          evalBox.style.display = '';
+          const badge = ev.overall_score >= 75 ? 'badge-green' : ev.overall_score >= 55 ? 'badge-amber' : 'badge-red';
+          evalBox.innerHTML = `
+            <div style="padding:14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                <span class="badge ${badge} mono">Overall ${ev.overall_score}%</span>
+                <span class="badge badge-default mono">Correctness ${ev.correctness_score}/10</span>
+                <span class="badge badge-default mono">Depth ${ev.depth_score}/10</span>
+                <span class="badge badge-default mono">Clarity ${ev.clarity_score}/10</span>
+              </div>
+              <p style="font-size:var(--text-sm);color:var(--text);line-height:1.55;margin-bottom:10px;"><strong>Feedback:</strong> ${esc(ev.feedback)}</p>
+              ${ev.better_answer ? `
+                <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--primary-soft);font-size:var(--text-sm);color:var(--text-secondary);line-height:1.55;">
+                  <strong style="color:var(--primary);">Stronger Example Answer:</strong> ${esc(ev.better_answer)}
+                </div>` : ''}
+            </div>`;
+        } catch (e) {
+          btn.disabled = false;
+          btn.textContent = 'Evaluate Answer';
+          toast(e.message || 'Evaluation failed', 'error');
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assessment Results — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <div class="layout">
+    {% include 'candidate/sidebar.html' with context %}
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1 id="res-title">Assessment Result</h1>
+            <p id="res-subtitle">Detailed performance breakdown, topic mastery &amp; personalized roadmap</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="/candidate/assessment" class="btn btn-sm">Dashboard</a>
+          <a href="/candidate/assessment/create" class="btn btn-primary btn-sm">Take Another Test</a>
+        </div>
+      </div>
+
+      <div id="loading" class="spinner"></div>
+      <div id="error-box" class="empty" style="display:none;">
+        <h3>Result not found</h3>
+        <p id="error-msg"></p>
+        <a href="/candidate/assessment" class="btn btn-primary btn-sm">Back to Assessment Dashboard</a>
+      </div>
+
+      <div id="result-body" style="display:none;">
+        <!-- Overall Summary -->
+        <div class="grid grid-4 animate-in">
+          <div class="card" style="display:flex;align-items:center;gap:16px;">
+            <div class="match-ring" id="score-ring" style="width:74px;height:74px;flex-shrink:0;"></div>
+            <div>
+              <div class="stat-label">Final Score</div>
+              <div class="mono" style="font-size:1.35rem;font-weight:700;color:var(--text);" id="marks-text">0/0</div>
+              <div style="font-size:var(--text-xs);color:var(--primary);font-weight:600;" id="perf-level">Level</div>
+            </div>
+          </div>
+
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Breakdown</span></div>
+            <div class="stat-value" id="correct-text">0</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="breakdown-sub"></div>
+          </div>
+
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Accuracy</span></div>
+            <div class="stat-value" id="accuracy-text">0%</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">On attempted questions</div>
+          </div>
+
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Completion Time</span></div>
+            <div class="stat-value" id="time-text">0m</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="timeout-note">Submitted within limit</div>
+          </div>
+        </div>
+
+        <!-- Topic-wise Table + AI Feedback -->
+        <div class="grid grid-2" style="margin-top:20px;">
+          <div class="card animate-in delay-1">
+            <div class="card-header">
+              <div class="card-title">Topic-wise Analysis</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Topic</th>
+                    <th>Marks</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="topic-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card animate-in delay-2">
+            <div class="card-header">
+              <div class="card-title">Personalized AI Feedback</div>
+            </div>
+            <div id="ai-feedback-box"></div>
+          </div>
+        </div>
+
+        <!-- Learning Roadmap -->
+        <div class="card animate-in delay-3" style="margin-top:20px;">
+          <div class="card-header">
+            <div class="card-title">Personalized Learning Roadmap</div>
+            <span class="text-muted" style="font-size:var(--text-xs);">Targeted actions for weak &amp; medium areas</span>
+          </div>
+          <div id="roadmap-grid" class="grid grid-2"></div>
+        </div>
+
+        <!-- Question-by-Question Review -->
+        <div class="card animate-in delay-4" style="margin-top:20px;">
+          <div class="card-header">
+            <div class="card-title">Question Review &amp; Explanations</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-primary rev-filter" data-filter="all">All</button>
+              <button type="button" class="btn btn-sm rev-filter" data-filter="missed">Incorrect / Unanswered</button>
+              <button type="button" class="btn btn-sm rev-filter" data-filter="correct">Correct</button>
+            </div>
+          </div>
+          <div id="review-list"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (async function () {
+      const aid = {{ aid | tojson }};
+      let result = null;
+      let activeFilter = 'all';
+
+      try {
+        result = await apiFetch('/api/assessment/result/' + encodeURIComponent(aid));
+        rxState.set('result_' + aid, result);
+      } catch (e) {
+        result = rxState.get('result_' + aid);
+        if (!result) {
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('error-box').style.display = '';
+          document.getElementById('error-msg').textContent = e.message;
+          return;
+        }
+      }
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('result-body').style.display = '';
+
+      document.getElementById('res-title').textContent = result.title || 'Assessment Result';
+      document.getElementById('res-subtitle').textContent = `Round ${result.round} · ${result.difficulty} · ${result.total_questions} Questions`;
+
+      const pct = result.percentage || 0;
+      const ringColor = pct >= 75 ? 'var(--green)' : pct >= 60 ? 'var(--amber)' : 'var(--red)';
+      matchRing('score-ring', pct, ringColor);
+
+      document.getElementById('marks-text').textContent = `${result.marks_obtained}/${result.total_marks}`;
+      document.getElementById('perf-level').textContent = result.performance_level || '';
+      document.getElementById('correct-text').textContent = `${result.correct_answers}/${result.total_questions}`;
+      document.getElementById('breakdown-sub').textContent =
+        `${result.incorrect_answers} incorrect · ${result.unanswered_questions} unanswered`;
+      document.getElementById('accuracy-text').textContent = `${result.accuracy}%`;
+
+      const mins = Math.floor((result.time_taken_seconds || 0) / 60);
+      const secs = (result.time_taken_seconds || 0) % 60;
+      document.getElementById('time-text').textContent = `${mins}m ${secs}s`;
+      if (result.timed_out) {
+        document.getElementById('timeout-note').textContent = 'Auto-submitted on timer expiry';
+      }
+
+      // Topic Table
+      document.getElementById('topic-tbody').innerHTML = (result.topic_analysis || []).map(t => {
+        const b = t.score >= 80 ? 'badge-green' : t.score >= 65 ? 'badge-blue' : t.score >= 45 ? 'badge-amber' : 'badge-red';
+        return `
+          <tr>
+            <td style="font-weight:600;color:var(--text);">${esc(t.topic)}</td>
+            <td class="mono">${t.marks_obtained}/${t.total_marks}</td>
+            <td class="mono"><strong>${t.score}%</strong></td>
+            <td><span class="badge ${b}">${esc(t.status)}</span></td>
+          </tr>`;
+      }).join('');
+
+      // AI Feedback
+      const fb = result.ai_feedback || {};
+      document.getElementById('ai-feedback-box').innerHTML = `
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--green);margin-bottom:6px;">Strong Areas</div>
+          <div class="tags">${(fb.strong_areas || []).map(s => `<span class="tag tag-have">${esc(s)}</span>`).join('') || '<span class="text-muted" style="font-size:var(--text-xs)">Keep practicing</span>'}</div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--red);margin-bottom:6px;">Weak Areas &amp; Misconceptions</div>
+          <div class="tags">${([...(fb.weak_areas || []), ...(fb.misunderstood_concepts || [])]).map(s => `<span class="tag tag-missing">${esc(s)}</span>`).join('') || '<span class="text-muted" style="font-size:var(--text-xs)">None major</span>'}</div>
+        </div>
+        <div style="padding:12px;border-radius:var(--radius);background:var(--primary-soft);font-size:var(--text-sm);color:var(--text);">
+          <strong>Next Recommended:</strong> ${esc(fb.next_assessment_recommendation || '')}
+        </div>`;
+
+      // Learning Roadmap
+      const roadmap = result.learning_roadmap || [];
+      document.getElementById('roadmap-grid').innerHTML = roadmap.length
+        ? roadmap.map(item => `
+          <div style="padding:16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <strong style="color:var(--text);font-size:var(--text-base);">${esc(item.topic)}</strong>
+              <span class="badge badge-amber">${esc(item.importance_for_role || 'Priority')}</span>
+            </div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:8px;">Current: ${esc(item.current_proficiency || '')}</div>
+            <div style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:6px;"><strong>Sequence:</strong> ${esc(item.learning_sequence || '')}</div>
+            <div style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:6px;"><strong>Practice:</strong> ${esc(item.practice_suggestion || '')}</div>
+            <div style="font-size:var(--text-xs);color:var(--primary);font-weight:600;">Next Test: ${esc(item.recommended_next_test || '')}</div>
+          </div>`).join('')
+        : '<p class="text-muted" style="font-size:var(--text-sm);">Strong performance across tested topics! Advance to the next round to deepen mastery.</p>';
+
+      // Question Review
+      document.querySelectorAll('.rev-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.rev-filter').forEach(b => b.classList.remove('btn-primary'));
+          btn.classList.add('btn-primary');
+          activeFilter = btn.dataset.filter;
+          renderReview();
+        });
+      });
+
+      function renderReview() {
+        const list = (result.question_review || []).filter(q => {
+          if (activeFilter === 'correct') return q.is_correct;
+          if (activeFilter === 'missed') return !q.is_correct;
+          return true;
+        });
+        const wrap = document.getElementById('review-list');
+        if (!list.length) {
+          wrap.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">No questions match this filter.</p>';
+          return;
+        }
+        wrap.innerHTML = list.map(q => {
+          const stBadge = q.status === 'correct' ? 'badge-green' : q.status === 'partial' ? 'badge-amber' : 'badge-red';
+          const userAns = Array.isArray(q.user_answer) ? q.user_answer.join(', ') : (q.user_answer || 'Unanswered');
+          const corrAns = Array.isArray(q.correct_answer) ? q.correct_answer.join(', ') : (q.correct_answer || '');
+          return `
+            <div style="padding:18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <span class="mono badge badge-default">${esc(q.id.toUpperCase())}</span>
+                  <span class="badge badge-blue">${esc(q.topic)}</span>
+                  <span class="badge badge-default">${esc(q.question_type_label)}</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="badge ${stBadge}">${esc(q.status)}</span>
+                  <span class="mono" style="font-size:var(--text-xs);font-weight:700;color:var(--text);">${q.marks_obtained}/${q.max_marks} marks</span>
+                </div>
+              </div>
+
+              <div style="font-weight:600;color:var(--text);margin-bottom:10px;line-height:1.55;">${esc(q.question_text)}</div>
+              ${q.code_snippet ? `<pre class="code-block" style="margin-bottom:10px;">${esc(q.code_snippet)}</pre>` : ''}
+
+              <div class="grid grid-2" style="gap:12px;margin-bottom:10px;">
+                <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--border);">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Your Answer</div>
+                  <div style="font-size:var(--text-sm);color:var(--text);white-space:pre-wrap;">${esc(userAns)}</div>
+                </div>
+                <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--green-border);">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--green);margin-bottom:4px;">Correct / Reference Answer</div>
+                  <div style="font-size:var(--text-sm);color:var(--text);white-space:pre-wrap;">${esc(corrAns)}</div>
+                </div>
+              </div>
+
+              ${q.feedback ? `<div style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:4px;"><strong>Feedback:</strong> ${esc(q.feedback)}</div>` : ''}
+              ${q.explanation ? `<div style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:4px;"><strong>Explanation:</strong> ${esc(q.explanation)}</div>` : ''}
+              ${q.improvement_suggestion ? `<div style="font-size:var(--text-xs);color:var(--primary);margin-top:4px;"><strong>How to improve:</strong> ${esc(q.improvement_suggestion)}</div>` : ''}
+            </div>`;
+        }).join('');
+      }
+
+      renderReview();
+    })();
+  </script>
+</body>
+</html>

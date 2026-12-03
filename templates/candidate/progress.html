@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress &amp; Reports — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <div class="layout">
+    {% include 'candidate/sidebar.html' with context %}
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1 data-i18n="nav.progress">Progress &amp; Reports</h1>
+            <p>Consolidated career readiness summary from your actual ResumeX activity</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="export-json-btn" class="btn btn-sm" disabled>Export JSON</button>
+          <button type="button" id="print-report-btn" class="btn btn-primary btn-sm" onclick="window.print()">Print Summary</button>
+        </div>
+      </div>
+
+      <div id="loading" class="spinner"></div>
+
+      <div id="empty-state" class="empty" style="display:none;">
+        <h3>No career activity recorded yet</h3>
+        <p>Upload your resume or complete a self-assessment to generate real progress tracking and reports.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <a href="/candidate/analysis" class="btn btn-primary btn-sm">Analyze Resume</a>
+          <a href="/candidate/assessment/create" class="btn btn-sm">Start Assessment</a>
+        </div>
+      </div>
+
+      <div id="progress-body" style="display:none;">
+        <div class="grid grid-4" style="margin-bottom:20px;">
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Profile Strength</span></div>
+            <div class="stat-value" id="p-profile">--</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Resume completeness</div>
+          </div>
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">ATS Indicator</span></div>
+            <div class="stat-value" id="p-ats">--</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Estimated readability</div>
+          </div>
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Assessment Avg</span></div>
+            <div class="stat-value" id="p-assess">--</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="p-assess-sub">0 tests taken</div>
+          </div>
+          <div class="stat">
+            <div class="stat-top"><span class="stat-label">Latest JD Match</span></div>
+            <div class="stat-value" id="p-jd">--</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Estimated alignment</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Verified Skill Proficiencies</div>
+              <a href="/candidate/assessment" class="btn btn-ghost btn-sm no-print">Assessments</a>
+            </div>
+            <div id="p-profs"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Completed Assessments</div>
+            </div>
+            <div id="p-history"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">Activity Snapshot</div>
+          </div>
+          <div id="p-snapshot"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (async function () {
+      const loading = document.getElementById('loading');
+      const resume = rxState.get('resume');
+      const analysis = rxState.get('resume_analysis');
+      const jdMatch = rxState.get('jd_match');
+      const skillGap = rxState.get('skill_gap');
+      const jobMatches = rxState.get('job_matches') || [];
+
+      let assessData = { summary: { total_tests: 0 }, proficiencies: [], history: [] };
+      try {
+        assessData = await apiFetch('/api/assessment/dashboard', {
+          method: 'POST',
+          body: JSON.stringify({
+            resume,
+            history: rxState.get('assessment_history', []),
+            proficiencies: rxState.get('assessment_profs', []),
+            readiness: rxState.get('assessment_readiness')
+          })
+        });
+      } catch (e) {}
+
+      loading.style.display = 'none';
+      const hasAnyData = Boolean(resume || (assessData.summary && assessData.summary.total_tests > 0) || jdMatch);
+      if (!hasAnyData) {
+        document.getElementById('empty-state').style.display = '';
+        return;
+      }
+
+      document.getElementById('progress-body').style.display = '';
+      const exportBtn = document.getElementById('export-json-btn');
+      exportBtn.disabled = false;
+
+      const summary = assessData.summary || {};
+      const profs = assessData.proficiencies || [];
+      const history = assessData.history || [];
+
+      document.getElementById('p-profile').textContent = resume && resume.profile_strength != null ? resume.profile_strength + '%' : '--';
+      document.getElementById('p-ats').textContent = analysis && analysis.ats_readability ? analysis.ats_readability.estimated_score + '%' : '--';
+      document.getElementById('p-assess').textContent = summary.total_tests > 0 ? summary.overall_score + '%' : '--';
+      document.getElementById('p-assess-sub').textContent = `${summary.total_tests || 0} completed test(s)`;
+      document.getElementById('p-jd').textContent = jdMatch && jdMatch.match_percentage != null ? jdMatch.match_percentage + '%' : '--';
+
+      document.getElementById('p-profs').innerHTML = profs.length
+        ? profs.map(p => `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);margin-bottom:4px;">
+                <strong style="color:var(--text);">${esc(p.topic)}</strong>
+                <span class="mono">${esc(p.level)} (${p.score}%)</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${p.score}%"></div></div>
+            </div>`).join('')
+        : '<p class="text-muted" style="font-size:var(--text-sm);">Take a Self Assessment to record verified skill proficiencies.</p>';
+
+      document.getElementById('p-history').innerHTML = history.length
+        ? history.slice(0, 6).map(h => `
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:600;color:var(--text);">${esc(h.title)}</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);">Round ${h.round} · Accuracy ${h.accuracy}%</div>
+              </div>
+              <a href="/candidate/assessment/result/${esc(h.assessment_id)}" class="badge badge-blue mono">${h.percentage}%</a>
+            </div>`).join('')
+        : '<p class="text-muted" style="font-size:var(--text-sm);">No completed assessments yet.</p>';
+
+      const rows = [
+        ['Resume Uploaded', resume ? `${resume.name || 'Yes'} (${(resume.skills || []).length} skills)` : 'Not uploaded yet'],
+        ['Deep Resume Analysis', analysis ? `Completed (ATS estimate ${analysis.ats_readability?.estimated_score ?? '--'}%)` : 'Not run yet'],
+        ['Recommended Roles Generated', jobMatches.length ? `${jobMatches.length} role estimates` : 'Not run yet'],
+        ['Latest Skill Gap Target', skillGap ? `${skillGap.job_title} (${skillGap.overall_match}% match)` : 'Not run yet'],
+      ];
+      document.getElementById('p-snapshot').innerHTML = rows.map(([k, v]) => `
+        <div class="list-item" style="display:flex;justify-content:space-between;gap:12px;">
+          <span style="font-weight:600;color:var(--text);">${esc(k)}</span>
+          <span style="color:var(--text-secondary);">${esc(v)}</span>
+        </div>`).join('');
+
+      exportBtn.addEventListener('click', () => {
+        const exportPayload = {
+          generated_at: new Date().toISOString(),
+          candidate_name: resume ? resume.name : null,
+          profile_strength: resume ? resume.profile_strength : null,
+          skills: resume ? resume.skills : [],
+          ats_readability_estimate: analysis ? analysis.ats_readability : null,
+          assessment_summary: summary,
+          skill_proficiencies: profs,
+          assessment_history: history,
+          latest_skill_gap: skillGap,
+          latest_jd_match: jdMatch,
+        };
+        downloadTextFile('resumex-career-report.json', JSON.stringify(exportPayload, null, 2), 'application/json');
+        toast('Career report exported as JSON', 'success');
+      });
+    })();
+  </script>
+</body>
+</html>

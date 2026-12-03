@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - ResumeX</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Candidate Dashboard — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/main.css">
 </head>
 <body>
@@ -14,191 +16,249 @@
       <div class="topbar">
         <div class="topbar-left">
           <div class="page-header">
-            <h1 class="animate-in">Dashboard</h1>
-            <p class="text-secondary animate-in delay-1">Your career at a glance</p>
+            <h1 id="welcome-heading">Welcome back</h1>
+            <p id="welcome-sub">Your personal career notebook — resume insights, skill readiness, and interview prep</p>
           </div>
         </div>
         <div class="topbar-actions">
-          <a href="/candidate/upload" class="btn btn-primary btn-sm animate-in delay-1">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Upload Resume
-          </a>
+          <button type="button" class="btn btn-sm" onclick="window.askRumi && window.askRumi('Based on my current ResumeX profile, what should I focus on next?')">Ask Rumi</button>
+          <a href="/candidate/analysis" class="btn btn-primary btn-sm">Resume Analysis</a>
         </div>
       </div>
 
-      <div class="content">
-        <div id="stats-loading" class="spinner"></div>
+      <!-- Optional incomplete assessment reminder (real browser check, respects Settings) -->
+      <div id="draft-banner" class="notice-banner" style="display:none;margin-bottom:18px;border-color:var(--amber-border);background:var(--amber-bg);color:var(--amber);">
+        You have an unfinished assessment draft in this browser tab. <a id="draft-link" href="/candidate/assessment" style="font-weight:700;text-decoration:underline;">Resume assessment &rarr;</a>
+      </div>
 
-        <div id="stats-grid" class="grid grid-4" style="display:none;">
-          <div class="stat animate-in delay-1">
-            <div class="stat-top">
-              <span class="stat-label">Profile Strength</span>
-              <span class="stat-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
-              </span>
+      <!-- KPI Strip (100% real data, -- when empty) -->
+      <div class="grid grid-4" style="margin-bottom:22px;">
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Profile Strength</span></div>
+          <div class="stat-value" id="stat-profile">--</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="stat-resume-status">No resume uploaded</div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Skills Extracted</span></div>
+          <div class="stat-value" id="stat-skills">--</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Verified from document</div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Assessment Avg</span></div>
+          <div class="stat-value" id="stat-assess">--</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;" id="stat-assess-sub">0 tests completed</div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Interview Qs</span></div>
+          <div class="stat-value" id="stat-interview">--</div>
+          <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px;">Cached practice set</div>
+        </div>
+      </div>
+
+      <!-- Asymmetric Editorial Layout: Left Focus + Right Workspace Links -->
+      <div style="display:grid;grid-template-columns:1.35fr 0.65fr;gap:20px;align-items:start;" class="dash-split">
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <!-- Recommended Roles -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Estimated Role Matches</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);">Role suitability estimates based on your parsed resume</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button id="refresh-jobs-btn" class="btn btn-sm" style="display:none;">Find Matches</button>
+                <a href="/candidate/jobs" class="btn btn-ghost btn-sm">View All</a>
+              </div>
             </div>
-            <div class="stat-value" id="stat-profile">--</div>
-          </div>
-          <div class="stat animate-in delay-2">
-            <div class="stat-top">
-              <span class="stat-label">Job Matches</span>
-              <span class="stat-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-              </span>
+            <div id="recent-jobs-loading" class="spinner" style="display:none;"></div>
+            <div id="recent-jobs" style="display:none;"></div>
+            <div id="recent-jobs-empty" class="empty" style="display:none;">
+              <h3 id="empty-title">No resume uploaded yet</h3>
+              <p id="empty-desc">Upload your PDF or DOCX resume to unlock personalized analysis, role estimates, and self-assessments.</p>
+              <a id="empty-cta" href="/candidate/analysis" class="btn btn-primary btn-sm">Upload Resume</a>
             </div>
-            <div class="stat-value" id="stat-matches">--</div>
-          </div>
-          <div class="stat animate-in delay-3">
-            <div class="stat-top">
-              <span class="stat-label">Interview Ready</span>
-              <span class="stat-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
+          </section>
+
+          <!-- Skill Progress Snapshot -->
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Self-Assessment &amp; Skill Progress</div>
+              <a href="/candidate/assessment" class="btn btn-ghost btn-sm">Open Assessments</a>
             </div>
-            <div class="stat-value" id="stat-interview">--</div>
-          </div>
-          <div class="stat animate-in delay-4">
-            <div class="stat-top">
-              <span class="stat-label">Skills Found</span>
-              <span class="stat-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              </span>
-            </div>
-            <div class="stat-value" id="stat-skills">--</div>
-          </div>
+            <div id="dash-profs"></div>
+          </section>
         </div>
 
-        <div class="grid grid-2" style="margin-top:var(--space-6);">
-          <a href="/candidate/upload" class="card animate-in delay-1" style="cursor:pointer;text-decoration:none;color:inherit;">
-            <div class="card-header">
-              <div style="display:flex;align-items:center;gap:var(--space-3);">
-                <div style="width:40px;height:40px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--primary) 12%,transparent);display:flex;align-items:center;justify-content:center;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                </div>
-                <div>
-                  <div class="card-title">Resume Analysis</div>
-                  <p style="color:var(--text-secondary);font-size:var(--text-sm);margin:0;">Upload and analyze your resume with AI</p>
-                </div>
-              </div>
-            </div>
-          </a>
-          <a href="/candidate/jobs" class="card animate-in delay-2" style="cursor:pointer;text-decoration:none;color:inherit;">
-            <div class="card-header">
-              <div style="display:flex;align-items:center;gap:var(--space-3);">
-                <div style="width:40px;height:40px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--green) 12%,transparent);display:flex;align-items:center;justify-content:center;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-                </div>
-                <div>
-                  <div class="card-title">Job Matcher</div>
-                  <p style="color:var(--text-secondary);font-size:var(--text-sm);margin:0;">Find jobs that match your skills</p>
-                </div>
-              </div>
-            </div>
-          </a>
-          <a href="/candidate/interview" class="card animate-in delay-3" style="cursor:pointer;text-decoration:none;color:inherit;">
-            <div class="card-header">
-              <div style="display:flex;align-items:center;gap:var(--space-3);">
-                <div style="width:40px;height:40px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--blue) 12%,transparent);display:flex;align-items:center;justify-content:center;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                </div>
-                <div>
-                  <div class="card-title">Interview Prep</div>
-                  <p style="color:var(--text-secondary);font-size:var(--text-sm);margin:0;">Practice with AI-generated questions</p>
-                </div>
-              </div>
-            </div>
-          </a>
-          <a href="/candidate/jd-matcher" class="card animate-in delay-4" style="cursor:pointer;text-decoration:none;color:inherit;">
-            <div class="card-header">
-              <div style="display:flex;align-items:center;gap:var(--space-3);">
-                <div style="width:40px;height:40px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--violet) 12%,transparent);display:flex;align-items:center;justify-content:center;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-                </div>
-                <div>
-                  <div class="card-title">JD Matcher</div>
-                  <p style="color:var(--text-secondary);font-size:var(--text-sm);margin:0;">Match your resume against a job description</p>
-                </div>
-              </div>
-            </div>
-          </a>
-        </div>
+        <!-- Right Column: Next Actions & Quick Tools -->
+        <aside style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="background:var(--sidebar-bg);">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary);margin-bottom:6px;">Suggested Workflow</div>
+            <div class="list-item" style="padding:8px 0;"><a href="/candidate/analysis" style="font-weight:600;color:var(--text);">1. Deep Resume Analysis &rarr;</a><div style="font-size:var(--text-xs);color:var(--text-muted);">Categorized skills, ATS readability &amp; rewrites</div></div>
+            <div class="list-item" style="padding:8px 0;"><a href="/candidate/jd-matcher" style="font-weight:600;color:var(--text);">2. Compare with a JD &rarr;</a><div style="font-size:var(--text-xs);color:var(--text-muted);">Check keyword gaps before applying</div></div>
+            <div class="list-item" style="padding:8px 0;"><a href="/candidate/assessment/create" style="font-weight:600;color:var(--text);">3. Verify Knowledge &rarr;</a><div style="font-size:var(--text-xs);color:var(--text-muted);">Take a timed multi-round self-assessment</div></div>
+            <div class="list-item" style="padding:8px 0;"><a href="/candidate/interview" style="font-weight:600;color:var(--text);">4. Practice Interviews &rarr;</a><div style="font-size:var(--text-xs);color:var(--text-muted);">6 categories with written practice feedback</div></div>
+          </div>
 
-        <div class="card animate-in delay-5" style="margin-top:var(--space-6);">
-          <div class="card-header">
-            <div class="card-title">Recent Jobs</div>
-            <a href="/candidate/jobs" class="btn btn-ghost btn-sm">View All</a>
-          </div>
-          <div id="recent-jobs-loading" class="spinner"></div>
-          <div id="recent-jobs" style="display:none;"></div>
-          <div id="recent-jobs-empty" class="empty" style="display:none;">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-            <p>No job matches yet. Upload your resume to get started.</p>
-          </div>
-        </div>
+          <a href="/candidate/progress" class="card card-interactive">
+            <div class="card-title" style="margin-bottom:4px;">Progress &amp; Exportable Report</div>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);">Review your consolidated scores and print or export JSON.</p>
+          </a>
+        </aside>
       </div>
     </main>
   </div>
 
+  <style>
+    @media (max-width: 900px) { .dash-split { grid-template-columns: 1fr !important; } }
+  </style>
+
   <script src="/static/js/main.js"></script>
   <script>
     (async function () {
-      const statsGrid = document.getElementById('stats-grid');
-      const statsLoading = document.getElementById('stats-loading');
       const recentJobsContainer = document.getElementById('recent-jobs');
       const recentJobsLoading = document.getElementById('recent-jobs-loading');
       const recentJobsEmpty = document.getElementById('recent-jobs-empty');
+      const refreshBtn = document.getElementById('refresh-jobs-btn');
 
-      try {
-        const data = await apiFetch('/api/resume');
-        statsLoading.style.display = 'none';
-        statsGrid.style.display = '';
-
-        if (data) {
-          document.getElementById('stat-profile').textContent =
-            data.profile_strength ? data.profile_strength + '%' : '--';
-          document.getElementById('stat-skills').textContent =
-            data.skills ? data.skills.length : '--';
-        }
-      } catch (e) {
-        statsLoading.style.display = 'none';
-        statsGrid.style.display = '';
+      // Check incomplete assessment draft if notification setting enabled
+      if (rxSettings.get().notif_assessment_banner !== false) {
+        try {
+          for (let i = 0; i < sessionStorage.length; i++) {
+            const k = sessionStorage.key(i);
+            if (k && k.startsWith('rx_draft_')) {
+              const aid = k.replace('rx_draft_', '');
+              document.getElementById('draft-banner').style.display = '';
+              document.getElementById('draft-link').href = '/candidate/assessment/take/' + encodeURIComponent(aid);
+              break;
+            }
+          }
+        } catch (e) {}
       }
 
+      let resume = rxState.get('resume');
       try {
-        const jobs = await apiFetch('/api/job-match');
-        recentJobsLoading.style.display = 'none';
-
-        if (!jobs || !jobs.length) {
-          recentJobsEmpty.style.display = '';
-          return;
+        const serverResume = await apiFetch('/api/resume');
+        if (serverResume) {
+          resume = serverResume;
+          rxState.set('resume', serverResume);
         }
+      } catch (e) {}
 
-        recentJobsContainer.style.display = '';
-        const topJobs = jobs.slice(0, 3);
-        let html = '<div class="list">';
-        topJobs.forEach(function (job, i) {
-          const score = job.match_score || 0;
-          const color = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--amber)' : 'var(--red)';
-          const ringId = 'dash-ring-' + i;
-          html += '<div class="list-item" style="display:flex;align-items:center;gap:var(--space-4);padding:var(--space-4) var(--space-5);">';
-          html += '<div class="match-ring" id="' + ringId + '" style="width:48px;height:48px;flex-shrink:0;"></div>';
-          html += '<div style="flex:1;min-width:0;">';
-          html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);">' + esc(job.title || 'Untitled') + '</div>';
-          html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;">' + esc(job.company || 'Unknown Company') + '</div>';
-          html += '</div>';
-          html += '<span class="badge badge-' + (score >= 80 ? 'green' : score >= 60 ? 'amber' : 'red') + '">' + score + '% match</span>';
-          html += '</div>';
-        });
-        html += '</div>';
-        recentJobsContainer.innerHTML = html;
+      if (resume) {
+        const firstName = (resume.name || '').trim().split(/\s+/)[0];
+        if (firstName) document.getElementById('welcome-heading').textContent = 'Welcome back, ' + firstName;
+        document.getElementById('stat-profile').textContent = resume.profile_strength != null ? resume.profile_strength + '%' : '--';
+        document.getElementById('stat-resume-status').textContent = 'Resume parsed & active';
+        document.getElementById('stat-skills').textContent = Array.isArray(resume.skills) ? resume.skills.length : '0';
+      }
 
-        topJobs.forEach(function (job, i) {
-          matchRing('dash-ring-' + i, job.match_score || 0,
-            (job.match_score || 0) >= 80 ? 'var(--green)' :
-            (job.match_score || 0) >= 60 ? 'var(--amber)' : 'var(--red)');
+      const cachedPrep = rxState.get('interview_prep');
+      if (cachedPrep) {
+        const qTotal = ['technical', 'resume_based', 'project_based', 'scenario_based', 'behavioral', 'hr_behavioral']
+          .reduce((acc, k) => acc + ((cachedPrep[k] || []).length), 0);
+        document.getElementById('stat-interview').textContent = qTotal || '--';
+      }
+
+      // Fetch real assessment stats (stateless-safe for Vercel)
+      try {
+        const assess = await apiFetch('/api/assessment/dashboard', {
+          method: 'POST',
+          body: JSON.stringify({
+            resume,
+            history: rxState.get('assessment_history', []),
+            proficiencies: rxState.get('assessment_profs', []),
+            readiness: rxState.get('assessment_readiness')
+          })
         });
+        const sum = assess.summary || {};
+        if (sum.total_tests > 0) {
+          document.getElementById('stat-assess').textContent = sum.overall_score + '%';
+          document.getElementById('stat-assess-sub').textContent = `${sum.total_tests} completed · ${sum.knowledge_level}`;
+        }
+        const profs = assess.proficiencies || [];
+        document.getElementById('dash-profs').innerHTML = profs.length
+          ? profs.slice(0, 5).map(p => `
+              <div style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);margin-bottom:4px;">
+                  <strong style="color:var(--text);">${esc(p.topic)}</strong>
+                  <span class="mono">${esc(p.level)} · ${p.score}%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:${p.score}%"></div></div>
+              </div>`).join('')
+          : '<p class="text-muted" style="font-size:var(--text-sm);">No assessments completed yet. <a href="/candidate/assessment/create" style="color:var(--primary);font-weight:600;">Start your first test &rarr;</a></p>';
       } catch (e) {
+        document.getElementById('dash-profs').innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">Start a self-assessment to track verified skill levels.</p>';
+      }
+
+      function renderJobList(jobs) {
         recentJobsLoading.style.display = 'none';
+        recentJobsEmpty.style.display = 'none';
+        recentJobsContainer.style.display = '';
+        refreshBtn.style.display = '';
+        refreshBtn.textContent = 'Refresh';
+
+        const topJobs = jobs.slice(0, 3);
+        recentJobsContainer.innerHTML = topJobs.map((job, i) => {
+          const score = job.match_score ?? job.match ?? 0;
+          return `
+            <div class="list-item" style="display:flex;align-items:center;gap:14px;">
+              <div class="match-ring" id="dash-ring-${i}" style="width:48px;height:48px;flex-shrink:0;"></div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;color:var(--text);">${esc(job.title || 'Role')}</div>
+                <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">${esc(job.reason || '')}</div>
+              </div>
+              <span class="badge badge-${score >= 80 ? 'green' : score >= 60 ? 'amber' : 'red'} mono">${score}%</span>
+            </div>`;
+        }).join('');
+
+        topJobs.forEach((job, i) => {
+          const score = job.match_score ?? job.match ?? 0;
+          matchRing('dash-ring-' + i, score, score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--amber)' : 'var(--red)');
+        });
+      }
+
+      async function generateMatches() {
+        if (!resume) return;
+        recentJobsEmpty.style.display = 'none';
+        recentJobsContainer.style.display = 'none';
+        recentJobsLoading.style.display = '';
+        refreshBtn.disabled = true;
+        try {
+          const jobs = await apiFetch('/api/job-match', {
+            method: 'POST',
+            body: JSON.stringify({ resume, ai_prefs: rxSettings.aiPrefs() }),
+          });
+          if (Array.isArray(jobs) && jobs.length) {
+            rxState.set('job_matches', jobs);
+            renderJobList(jobs);
+          } else {
+            recentJobsLoading.style.display = 'none';
+            recentJobsEmpty.style.display = '';
+          }
+        } catch (e) {
+          recentJobsLoading.style.display = 'none';
+          recentJobsEmpty.style.display = '';
+          toast(e.message || 'Could not match jobs', 'error');
+        } finally {
+          refreshBtn.disabled = false;
+        }
+      }
+
+      refreshBtn.addEventListener('click', generateMatches);
+
+      const cachedJobs = rxState.get('job_matches');
+      if (Array.isArray(cachedJobs) && cachedJobs.length) {
+        renderJobList(cachedJobs);
+      } else if (resume) {
+        refreshBtn.style.display = '';
+        document.getElementById('empty-title').textContent = 'Ready to estimate suitable roles';
+        document.getElementById('empty-desc').textContent = 'Generate role compatibility estimates based on your parsed resume.';
+        const cta = document.getElementById('empty-cta');
+        cta.textContent = 'Find Role Matches';
+        cta.href = '#';
+        cta.addEventListener('click', e => { e.preventDefault(); generateMatches(); });
+        recentJobsEmpty.style.display = '';
+      } else {
         recentJobsEmpty.style.display = '';
       }
     })();

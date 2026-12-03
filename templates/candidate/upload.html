@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Resume Analysis - ResumeX</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Upload Resume — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/css/main.css">
 </head>
 <body>
@@ -14,48 +15,47 @@
       <div class="topbar">
         <div class="topbar-left">
           <div class="page-header">
-            <h1 class="animate-in">Resume Analysis</h1>
-            <p class="text-secondary animate-in delay-1">Upload your resume for AI-powered insights</p>
+            <h1 class="animate-in">Upload Resume</h1>
+            <p class="animate-in delay-1">Upload any PDF, DOCX, or TXT resume across Teaching, Software, Finance, Healthcare, Design &amp; more</p>
           </div>
+        </div>
+        <div class="topbar-actions" id="results-actions" style="display:none;">
+          <button id="reupload-btn" class="btn btn-sm">Upload Another</button>
+          <a href="/candidate/analysis" class="btn btn-primary btn-sm">Full Deep Analysis &amp; हिन्दी View</a>
         </div>
       </div>
 
       <div class="content">
-        <div id="upload-section" class="animate-in delay-1" style="max-width:600px;margin:0 auto;">
+        <div id="upload-section" class="animate-in delay-1" style="max-width:640px;margin:0 auto;">
           <div class="card">
-            <div
-              id="drop-zone"
-              class="upload-zone"
-              style="border:2px dashed var(--border);border-radius:var(--radius-lg);padding:var(--space-10) var(--space-6);text-align:center;cursor:pointer;transition:all .2s;"
-            >
-              <div class="upload-icon" style="margin-bottom:var(--space-4);">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div id="drop-zone" class="upload-zone">
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </div>
-              <p style="font-size:var(--text-lg);font-weight:600;color:var(--text);margin-bottom:var(--space-2);">Drop your resume here</p>
-              <p style="font-size:var(--text-sm);color:var(--text-secondary);">or click to browse &middot; PDF or DOCX &middot; Max 10MB</p>
-              <input type="file" id="file-input" accept=".pdf,.docx" style="display:none;">
+              <h3>Drop your resume here or <span style="color:var(--primary);text-decoration:underline;">browse files</span></h3>
+              <p>PDF, DOCX, or TXT &middot; Works with any field, format, or table layout &middot; Max 4MB</p>
+              <input type="file" id="file-input" accept=".pdf,.docx,.txt" style="display:none;">
             </div>
 
-            <div id="file-bar" style="display:none;margin-top:var(--space-4);display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              <span id="file-name" style="flex:1;font-size:var(--text-sm);font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-              <span id="file-size" style="font-size:var(--text-xs);color:var(--text-muted);"></span>
-              <button id="remove-file" class="btn btn-ghost btn-sm" style="padding:4px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <div id="file-bar" style="display:none;margin-top:var(--space-4);align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.75"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span id="file-name" style="flex:1;font-size:var(--text-sm);font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+              <span id="file-size" class="mono" style="font-size:var(--text-xs);color:var(--text-muted);"></span>
+              <button id="remove-file" class="btn btn-ghost btn-sm" style="padding:4px;" aria-label="Remove file">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             </div>
 
-            <button id="analyze-btn" class="btn btn-primary" style="width:100%;margin-top:var(--space-4);display:none;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-              Analyze
+            <button id="analyze-btn" class="btn btn-primary btn-lg" style="width:100%;margin-top:var(--space-4);display:none;">
+              Analyze Resume
             </button>
           </div>
         </div>
 
         <div id="loading-section" style="display:none;max-width:600px;margin:var(--space-10) auto;text-align:center;">
           <div class="spinner" style="margin:0 auto var(--space-4);"></div>
-          <p style="font-size:var(--text-base);color:var(--text-secondary);">Analyzing your resume...</p>
-          <p style="font-size:var(--text-sm);color:var(--text-muted);margin-top:var(--space-2);">This may take a few moments</p>
+          <p style="font-size:var(--text-base);font-weight:600;color:var(--text);">Extracting and analyzing your resume...</p>
+          <p style="font-size:var(--text-sm);color:var(--text-muted);margin-top:var(--space-1);">Usually takes 2–4 seconds</p>
         </div>
 
         <div id="results-section" style="display:none;">
@@ -63,35 +63,48 @@
             <div class="card animate-in" id="profile-card">
               <div class="card-header">
                 <div class="card-title">Profile</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <span class="badge badge-violet" id="field-badge">General</span>
+                  <span class="badge badge-blue" id="exp-badge">0 yrs exp</span>
+                </div>
               </div>
               <div id="profile-content"></div>
             </div>
             <div class="card animate-in delay-1" id="skills-card">
               <div class="card-header">
                 <div class="card-title">Skills</div>
+                <span class="badge badge-default" id="skills-count">0</span>
               </div>
               <div id="skills-content"></div>
             </div>
           </div>
           <div class="grid grid-2" style="margin-top:var(--space-4);">
+            <div class="card animate-in delay-2">
+              <div class="card-header">
+                <div class="card-title">Education &amp; Qualifications</div>
+              </div>
+              <div id="edu-content"></div>
+            </div>
             <div class="card animate-in delay-2" id="experience-card">
               <div class="card-header">
                 <div class="card-title">Experience</div>
               </div>
               <div id="experience-content"></div>
             </div>
+          </div>
+          <div class="grid grid-2" style="margin-top:var(--space-4);">
             <div class="card animate-in delay-3">
               <div class="card-header">
-                <div class="card-title">Projects</div>
+                <div class="card-title">Projects &amp; Initiatives</div>
               </div>
               <div id="projects-content"></div>
             </div>
-          </div>
-          <div class="card animate-in delay-4" style="margin-top:var(--space-4);max-width:calc(50% - var(--space-2));">
-            <div class="card-header">
-              <div class="card-title">Certifications</div>
+            <div class="card animate-in delay-4">
+              <div class="card-header">
+                <div class="card-title">Certifications &amp; Achievements</div>
+              </div>
+              <div id="certs-content"></div>
             </div>
-            <div id="certs-content"></div>
           </div>
         </div>
       </div>
@@ -111,65 +124,60 @@
       const uploadSection = document.getElementById('upload-section');
       const loadingSection = document.getElementById('loading-section');
       const resultsSection = document.getElementById('results-section');
+      const resultsActions = document.getElementById('results-actions');
+      const reuploadBtn = document.getElementById('reupload-btn');
 
       let selectedFile = null;
 
-      fileBar.style.display = 'none';
-
-      dropZone.addEventListener('click', function () {
-        fileInput.click();
-      });
-
-      dropZone.addEventListener('dragover', function (e) {
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', e => {
         e.preventDefault();
-        dropZone.style.borderColor = 'var(--primary)';
-        dropZone.style.background = 'color-mix(in srgb, var(--primary) 5%, transparent)';
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
       });
 
-      dropZone.addEventListener('dragleave', function () {
-        dropZone.style.borderColor = 'var(--border)';
-        dropZone.style.background = 'transparent';
-      });
-
-      dropZone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        dropZone.style.borderColor = 'var(--border)';
-        dropZone.style.background = 'transparent';
-        var files = e.dataTransfer.files;
-        if (files.length) handleFile(files[0]);
-      });
-
-      fileInput.addEventListener('change', function () {
+      fileInput.addEventListener('change', () => {
         if (fileInput.files.length) handleFile(fileInput.files[0]);
       });
 
-      removeFileBtn.addEventListener('click', function () {
+      removeFileBtn.addEventListener('click', () => {
         selectedFile = null;
         fileBar.style.display = 'none';
         analyzeBtn.style.display = 'none';
         fileInput.value = '';
       });
 
-      analyzeBtn.addEventListener('click', function () {
-        if (!selectedFile) return;
-        uploadFile(selectedFile);
+      reuploadBtn.addEventListener('click', () => {
+        resultsSection.style.display = 'none';
+        resultsActions.style.display = 'none';
+        uploadSection.style.display = '';
+        selectedFile = null;
+        fileBar.style.display = 'none';
+        analyzeBtn.style.display = 'none';
+        fileInput.value = '';
+      });
+
+      analyzeBtn.addEventListener('click', () => {
+        if (selectedFile) uploadFile(selectedFile);
       });
 
       function handleFile(file) {
-        var allowed = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-        if (!allowed.includes(file.type)) {
-          toast('Please upload a PDF or DOCX file', 'error');
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!['pdf', 'docx', 'txt'].includes(ext)) {
+          toast('Please upload a PDF, DOCX, or TXT file', 'error');
           return;
         }
-        if (file.size > 10 * 1024 * 1024) {
-          toast('File size must be under 10MB', 'error');
+        if (file.size > 4 * 1024 * 1024) {
+          toast('File size must be under 4MB', 'error');
           return;
         }
         selectedFile = file;
         fileName.textContent = file.name;
         fileSize.textContent = formatSize(file.size);
         fileBar.style.display = 'flex';
-        analyzeBtn.style.display = 'flex';
+        analyzeBtn.style.display = 'inline-flex';
       }
 
       function formatSize(bytes) {
@@ -182,19 +190,16 @@
         uploadSection.style.display = 'none';
         loadingSection.style.display = '';
 
-        var formData = new FormData();
+        const formData = new FormData();
         formData.append('resume', file);
 
         try {
-          var resp = await fetch('/api/upload', {
-            method: 'POST',
-            body: formData
-          });
-          var data = await resp.json();
-          if (!resp.ok) throw new Error(data.error || 'Upload failed');
-
-          toast('Resume uploaded successfully', 'success');
-          loadResults();
+          const data = await apiFetch('/api/upload', { method: 'POST', body: formData });
+          rxState.set('resume', data);
+          rxState.clearCandidateAnalyses();
+          rxState.set('resume_view_lang_en', data);
+          toast('Resume analyzed successfully', 'success');
+          showResults(data);
         } catch (e) {
           toast(e.message || 'Upload failed', 'error');
           uploadSection.style.display = '';
@@ -202,78 +207,80 @@
         }
       }
 
-      async function loadResults() {
-        try {
-          var data = await apiFetch('/api/resume');
-          loadingSection.style.display = 'none';
-          resultsSection.style.display = '';
+      function showResults(data) {
+        loadingSection.style.display = 'none';
+        uploadSection.style.display = 'none';
+        resultsSection.style.display = '';
+        resultsActions.style.display = 'flex';
 
-          if (!data) {
-            toast('No resume data found', 'error');
-            uploadSection.style.display = '';
-            return;
-          }
+        document.getElementById('field-badge').textContent = data.detected_field || 'General Professional';
+        document.getElementById('exp-badge').textContent = (data.total_experience_years || 0) + ' yrs exp';
+        document.getElementById('skills-count').textContent = (data.skills || []).length;
 
-          renderProfile(data);
-          renderSkills(data.skills || []);
-          renderExperience(data.experience || []);
-          renderProjects(data.projects || []);
-          renderCerts(data.certifications || []);
-        } catch (e) {
-          toast('Failed to load analysis', 'error');
-          uploadSection.style.display = '';
-          loadingSection.style.display = 'none';
-        }
+        renderProfile(data);
+        renderSkills(data.skills || []);
+        renderEducation(data.education || []);
+        renderExperience(data.experience || []);
+        renderProjects(data.projects || []);
+        renderCerts([...(data.certifications || []), ...(data.achievements || [])]);
       }
 
       function renderProfile(data) {
-        var el = document.getElementById('profile-content');
-        var initials = ((data.name || 'U')[0] || 'U').toUpperCase();
-        var html = '<div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-4);">';
-        html += '<div style="width:56px;height:56px;border-radius:50%;background:color-mix(in srgb,var(--primary) 15%,transparent);display:flex;align-items:center;justify-content:center;font-size:var(--text-xl);font-weight:700;color:var(--primary);flex-shrink:0;">' + esc(initials) + '</div>';
-        html += '<div>';
-        html += '<div style="font-size:var(--text-lg);font-weight:600;color:var(--text);">' + esc(data.name || 'Not found') + '</div>';
-        html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(data.email || '') + '</div>';
-        if (data.phone) html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(data.phone) + '</div>';
-        html += '</div>';
-        html += '</div>';
+        const el = document.getElementById('profile-content');
+        const initials = ((data.name || 'U')[0] || 'U').toUpperCase();
+        let html = '<div style="display:flex;align-items:center;gap:var(--space-4);">';
+        html += '<div style="width:54px;height:54px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.35rem;font-weight:700;flex-shrink:0;">' + esc(initials) + '</div>';
+        html += '<div style="min-width:0;">';
+        html += '<div style="font-size:var(--text-lg);font-weight:700;color:var(--text);">' + esc(data.name || 'Not found') + '</div>';
+        if (data.detected_role) html += '<div style="font-size:var(--text-xs);font-weight:600;color:var(--primary);">' + esc(data.detected_role) + '</div>';
+        if (data.email) html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(data.email) + '</div>';
+        if (data.phone) html += '<div style="font-size:var(--text-sm);color:var(--text-muted);">' + esc(data.phone) + '</div>';
+        html += '</div></div>';
         if (data.summary) {
-          html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;">' + esc(data.summary) + '</p>';
+          html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:12px;line-height:1.55;">' + esc(data.summary) + '</p>';
         }
         el.innerHTML = html;
       }
 
       function renderSkills(skills) {
-        var el = document.getElementById('skills-content');
+        const el = document.getElementById('skills-content');
         if (!skills.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No skills found</p>';
+          el.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">No skills extracted</p>';
           return;
         }
-        var html = '<div class="tags">';
-        skills.forEach(function (s) {
-          var name = typeof s === 'string' ? s : s.name || s;
-          html += '<span class="tag">' + esc(name) + '</span>';
-        });
-        html += '</div>';
-        el.innerHTML = html;
+        el.innerHTML = '<div class="tags">' + skills.map(s =>
+          '<span class="tag">' + esc(typeof s === 'string' ? s : s.name || s.skill || '') + '</span>'
+        ).join('') + '</div>';
+      }
+
+      function renderEducation(edu) {
+        const el = document.getElementById('edu-content');
+        if (!edu.length) {
+          el.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">No education entries listed</p>';
+          return;
+        }
+        el.innerHTML = edu.map(ed => {
+          if (typeof ed === 'string') return '<div class="list-item">' + esc(ed) + '</div>';
+          return '<div class="list-item"><div style="font-weight:600;color:var(--text);">' + esc(ed.degree || '') + '</div>' +
+            '<div style="font-size:var(--text-xs);color:var(--text-muted);">' + esc([ed.institution, ed.year, ed.score].filter(Boolean).join(' · ')) + '</div></div>';
+        }).join('');
       }
 
       function renderExperience(experience) {
-        var el = document.getElementById('experience-content');
+        const el = document.getElementById('experience-content');
         if (!experience.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No experience found</p>';
+          el.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">No work experience listed</p>';
           return;
         }
-        var html = '<div class="timeline">';
-        experience.forEach(function (exp) {
+        let html = '<div class="timeline">';
+        experience.forEach(exp => {
           html += '<div class="timeline-item">';
-          html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);">' + esc(exp.title || exp.role || '') + '</div>';
-          html += '<div style="font-size:var(--text-sm);color:var(--primary);">' + esc(exp.company || '') + '</div>';
-          if (exp.duration || exp.period) {
-            html += '<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">' + esc(exp.duration || exp.period || '') + '</div>';
-          }
-          if (exp.description) {
-            html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:var(--space-2);line-height:1.5;">' + esc(exp.description) + '</p>';
+          html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);">' + esc(exp.role || exp.title || '') + '</div>';
+          html += '<div style="font-size:var(--text-sm);color:var(--primary);font-weight:500;">' + esc(exp.company || '') + '</div>';
+          if (exp.duration) html += '<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">' + esc(exp.duration) + '</div>';
+          if (exp.description) html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:6px;line-height:1.55;">' + esc(exp.description) + '</p>';
+          if (Array.isArray(exp.skills_used) && exp.skills_used.length) {
+            html += '<div class="tags" style="margin-top:8px;">' + exp.skills_used.map(s => '<span class="tag">' + esc(s) + '</span>').join('') + '</div>';
           }
           html += '</div>';
         });
@@ -282,54 +289,33 @@
       }
 
       function renderProjects(projects) {
-        var el = document.getElementById('projects-content');
+        const el = document.getElementById('projects-content');
         if (!projects.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No projects found</p>';
+          el.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">No projects or initiatives listed</p>';
           return;
         }
-        var html = '<div class="list">';
-        projects.forEach(function (p) {
-          html += '<div class="list-item" style="padding:var(--space-3) 0;border-bottom:1px solid var(--border);">';
-          html += '<div style="font-weight:600;font-size:var(--text-base);color:var(--text);">' + esc(p.name || p.title || '') + '</div>';
-          if (p.description) {
-            html += '<p style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:2px;line-height:1.5;">' + esc(p.description) + '</p>';
+        el.innerHTML = projects.map(p => {
+          if (typeof p === 'string') {
+            return '<div class="list-item">' + esc(p) + '</div>';
           }
-          if (p.tech || p.technologies) {
-            var techs = p.tech || p.technologies;
-            if (Array.isArray(techs)) {
-              html += '<div class="tags" style="margin-top:var(--space-2);">';
-              techs.forEach(function (t) {
-                html += '<span class="tag">' + esc(t) + '</span>';
-              });
-              html += '</div>';
-            }
-          }
-          html += '</div>';
-        });
-        html += '</div>';
-        el.innerHTML = html;
+          let inner = '<div class="list-item"><div style="font-weight:600;color:var(--text);">' + esc(p.name || p.title || '') + '</div>';
+          if (p.description) inner += '<p style="margin-top:3px;">' + esc(p.description) + '</p>';
+          return inner + '</div>';
+        }).join('');
       }
 
       function renderCerts(certs) {
-        var el = document.getElementById('certs-content');
+        const el = document.getElementById('certs-content');
         if (!certs.length) {
-          el.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm);">No certifications found</p>';
+          el.innerHTML = '<p class="text-muted" style="font-size:var(--text-sm);">No certifications or achievements listed</p>';
           return;
         }
-        var html = '<div class="list">';
-        certs.forEach(function (c) {
-          html += '<div class="list-item" style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) 0;border-bottom:1px solid var(--border);">';
-          html += '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-          html += '<div>';
-          html += '<div style="font-weight:500;font-size:var(--text-base);color:var(--text);">' + esc(c.name || c) + '</div>';
-          if (c.issuer || c.organization) {
-            html += '<div style="font-size:var(--text-sm);color:var(--text-secondary);">' + esc(c.issuer || c.organization) + '</div>';
-          }
-          html += '</div>';
-          html += '</div>';
-        });
-        html += '</div>';
-        el.innerHTML = html;
+        el.innerHTML = certs.map(c => {
+          const title = typeof c === 'string' ? c : (c.name || '');
+          return '<div class="list-item" style="display:flex;align-items:center;gap:10px;">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" style="flex-shrink:0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' +
+            '<span>' + esc(title) + '</span></div>';
+        }).join('');
       }
     })();
   </script>

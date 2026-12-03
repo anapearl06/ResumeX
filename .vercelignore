@@ -1,0 +1,12 @@
+.venv
+venv
+__pycache__
+*.pyc
+*.pdf
+resumes
+.env
+README.md
+.git
+uv.lock
+pyproject.toml
+.python-version

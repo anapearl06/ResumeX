@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assessment Session — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  {% include 'partials/theme_init.html' %}
+  <style>
+    .exam-header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .exam-body {
+      max-width: 1180px; margin: 24px auto 48px; padding: 0 20px;
+      display: grid; grid-template-columns: 1fr 290px; gap: 22px; align-items: start;
+    }
+    .timer-pill {
+      font-family: var(--font-mono); font-size: 0.95rem; font-weight: 700;
+      padding: 7px 14px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .timer-pill.warning { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .timer-pill.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    @media (max-width: 880px) {
+      .exam-body { grid-template-columns: 1fr; }
+      .exam-header { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="exam-header">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+      <span class="brand-logo" style="flex-shrink:0;">R</span>
+      <div style="min-width:0;">
+        <div id="test-title" style="font-weight:700;font-size:var(--text-base);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Loading Assessment...</div>
+        <div id="test-meta" style="font-size:var(--text-xs);color:var(--text-muted);"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div id="timer-box" class="timer-pill">--:--</div>
+      <button type="button" id="open-submit-btn" class="btn btn-primary btn-sm" disabled>Submit Test</button>
+    </div>
+  </header>
+
+  <div id="loading-box" style="padding:80px 20px;text-align:center;">
+    <div class="spinner"></div>
+    <p class="text-muted" style="margin-top:14px;font-size:var(--text-sm);">Loading assessment session...</p>
+  </div>
+
+  <div id="error-box" style="display:none;max-width:520px;margin:64px auto;padding:0 20px;">
+    <div class="empty">
+      <h3 id="error-title">Assessment unavailable</h3>
+      <p id="error-msg"></p>
+      <a href="/candidate/assessment" class="btn btn-primary btn-sm">Back to Assessment Dashboard</a>
+    </div>
+  </div>
+
+  <main id="exam-main" class="exam-body" style="display:none;">
+    <!-- Question Area -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="mono badge badge-blue" id="q-index-badge">Q1</span>
+          <span class="badge badge-default" id="q-type-badge">MCQ</span>
+          <span class="badge badge-violet" id="q-topic-badge">Topic</span>
+          <span class="badge badge-amber" id="q-marks-badge">5 marks</span>
+        </div>
+        <button type="button" id="mark-btn" class="btn btn-sm">Mark for Review</button>
+      </div>
+
+      <div id="q-text" style="font-size:1.03rem;font-weight:600;color:var(--text);line-height:1.6;margin-bottom:16px;"></div>
+
+      <div id="q-code-wrap" style="display:none;margin-bottom:16px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Code / Context Snippet</div>
+        <pre id="q-code" class="code-block"></pre>
+      </div>
+
+      <div id="q-cases-wrap" style="display:none;margin-bottom:16px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Sample Test Cases</div>
+        <div id="q-cases" class="grid grid-2" style="gap:10px;"></div>
+      </div>
+
+      <div id="q-answer-area"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="prev-btn" class="btn btn-sm">Previous</button>
+          <button type="button" id="clear-btn" class="btn btn-ghost btn-sm">Clear Answer</button>
+        </div>
+        <button type="button" id="next-btn" class="btn btn-primary btn-sm">Next Question</button>
+      </div>
+    </section>
+
+    <!-- Navigation Sidebar -->
+    <aside class="card">
+      <div class="card-header">
+        <div class="card-title">Question Navigator</div>
+        <span class="mono text-muted" style="font-size:var(--text-xs);" id="progress-label">0/0</span>
+      </div>
+      <div class="progress-track" style="margin-bottom:16px;">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div id="q-palette" class="q-palette" style="margin-bottom:18px;"></div>
+      <div style="font-size:var(--text-xs);color:var(--text-muted);display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--border-subtle);">
+        <div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--green-bg);border:1px solid var(--green-border);margin-right:5px;"></span>Answered</div>
+        <div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--amber-bg);border:1px solid var(--amber-border);margin-right:5px;"></span>Marked</div>
+        <div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--bg);border:1px solid var(--border);margin-right:5px;"></span>Unanswered</div>
+        <div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--primary);margin-right:5px;"></span>Current</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Submit Confirmation Modal -->
+  <div class="modal-overlay" id="submitModal">
+    <div class="modal">
+      <h2 style="font-family:var(--font-display);font-size:1.3rem;margin-bottom:10px;">Submit Assessment?</h2>
+      <p class="text-secondary" style="font-size:var(--text-sm);margin-bottom:16px;">Once submitted, you cannot change your answers. Please confirm your summary:</p>
+      <div id="submit-summary" style="padding:14px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);margin-bottom:18px;font-size:var(--text-sm);"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" id="cancel-submit-btn" class="btn">Continue Test</button>
+        <button type="button" id="confirm-submit-btn" class="btn btn-primary">Confirm &amp; Grade</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Submitting Overlay -->
+  <div class="modal-overlay" id="gradingModal">
+    <div class="modal" style="text-align:center;padding:36px 24px;">
+      <div class="spinner" style="margin-bottom:16px;"></div>
+      <h2 style="font-family:var(--font-display);font-size:1.25rem;margin-bottom:6px;">Evaluating Your Submission</h2>
+      <p class="text-muted" style="font-size:var(--text-sm);">Scoring objective questions, grading practical responses against rubrics, and building your learning roadmap...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (async function () {
+      const aid = {{ aid | tojson }};
+      const draftKey = 'rx_draft_' + aid;
+      let testData = null;
+      let currentIdx = 0;
+      let answers = {};
+      let marked = {};
+      let isSubmitting = false;
+      let timerInterval = null;
+
+      try {
+        const saved = sessionStorage.getItem(draftKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          answers = parsed.answers || {};
+          marked = parsed.marked || {};
+        }
+      } catch (e) {}
+
+      function saveDraft() {
+        try {
+          sessionStorage.setItem(draftKey, JSON.stringify({ answers, marked }));
+        } catch (e) {}
+      }
+
+      const bundleKey = 'rx_test_bundle_' + aid;
+      let sealedToken = '';
+      try {
+        const res = await fetch('/api/assessment/test/' + encodeURIComponent(aid));
+        const body = await res.json().catch(() => ({}));
+        if (res.status === 409 && body.submitted) {
+          window.location.href = '/candidate/assessment/result/' + encodeURIComponent(aid);
+          return;
+        }
+        if (res.ok) {
+          testData = body;
+          sealedToken = body.sealed_token || '';
+          try { sessionStorage.setItem(bundleKey, JSON.stringify(body)); } catch (err) {}
+        } else {
+          // Stateless Vercel serverless fallback: load active test bundle from sessionStorage
+          const cachedRaw = sessionStorage.getItem(bundleKey);
+          if (cachedRaw) {
+            testData = JSON.parse(cachedRaw);
+            sealedToken = testData.sealed_token || '';
+          } else {
+            throw new Error(body.error || 'Could not load test');
+          }
+        }
+      } catch (e) {
+        const cachedRaw = sessionStorage.getItem(bundleKey);
+        if (cachedRaw) {
+          testData = JSON.parse(cachedRaw);
+          sealedToken = testData.sealed_token || '';
+        } else {
+          document.getElementById('loading-box').style.display = 'none';
+          document.getElementById('error-box').style.display = '';
+          document.getElementById('error-msg').textContent = e.message;
+          return;
+        }
+      }
+
+      document.getElementById('loading-box').style.display = 'none';
+      document.getElementById('exam-main').style.display = 'grid';
+      document.getElementById('open-submit-btn').disabled = false;
+
+      document.getElementById('test-title').textContent = testData.title;
+      document.getElementById('test-meta').textContent =
+        `Round ${testData.round} · ${testData.difficulty} · ${testData.question_count} Questions · ${testData.total_marks} Marks`;
+
+      startTimer();
+      renderQuestion();
+
+      function startTimer() {
+        const box = document.getElementById('timer-box');
+        function tick() {
+          const nowSec = Math.floor(Date.now() / 1000);
+          const rem = Math.max(0, (testData.expires_at || nowSec) - nowSec);
+          const m = Math.floor(rem / 60);
+          const s = rem % 60;
+          box.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+          box.classList.remove('warning', 'danger');
+          if (rem <= 60) box.classList.add('danger');
+          else if (rem <= 180) box.classList.add('warning');
+
+          if (rem <= 0 && !isSubmitting) {
+            clearInterval(timerInterval);
+            toast('Time expired! Submitting your assessment...', 'default');
+            submitTest();
+          }
+        }
+        tick();
+        timerInterval = setInterval(tick, 1000);
+      }
+
+      function isAnswered(qid) {
+        const v = answers[qid];
+        if (!v) return false;
+        const val = typeof v === 'object' && !Array.isArray(v) ? v.answer : v;
+        if (Array.isArray(val)) return val.length > 0;
+        return String(val || '').trim().length > 0;
+      }
+
+      function renderPalette() {
+        const qs = testData.questions;
+        const palette = document.getElementById('q-palette');
+        let answeredCount = 0;
+        palette.innerHTML = qs.map((q, idx) => {
+          const ans = isAnswered(q.id);
+          if (ans) answeredCount++;
+          const cls = ['q-dot'];
+          if (idx === currentIdx) cls.push('current');
+          if (marked[q.id]) cls.push('marked');
+          else if (ans) cls.push('answered');
+          return `<button type="button" class="${cls.join(' ')}" onclick="jumpTo(${idx})">${idx + 1}</button>`;
+        }).join('');
+
+        document.getElementById('progress-label').textContent = `${answeredCount}/${qs.length}`;
+        document.getElementById('progress-fill').style.width = `${Math.round((answeredCount / qs.length) * 100)}%`;
+      }
+
+      window.jumpTo = function (idx) {
+        currentIdx = idx;
+        renderQuestion();
+      };
+
+      function renderQuestion() {
+        const qs = testData.questions;
+        const q = qs[currentIdx];
+        renderPalette();
+
+        document.getElementById('q-index-badge').textContent = `Question ${currentIdx + 1} of ${qs.length}`;
+        document.getElementById('q-type-badge').textContent = q.question_type.replace('_', ' ').toUpperCase();
+        document.getElementById('q-topic-badge').textContent = q.topic || 'General';
+        document.getElementById('q-marks-badge').textContent = `${q.marks} marks`;
+        document.getElementById('q-text').textContent = q.question_text;
+
+        const markBtn = document.getElementById('mark-btn');
+        markBtn.textContent = marked[q.id] ? 'Marked for Review' : 'Mark for Review';
+        markBtn.className = 'btn btn-sm ' + (marked[q.id] ? 'btn-primary' : '');
+
+        const codeWrap = document.getElementById('q-code-wrap');
+        if (q.code_snippet) {
+          codeWrap.style.display = '';
+          document.getElementById('q-code').textContent = q.code_snippet;
+        } else {
+          codeWrap.style.display = 'none';
+        }
+
+        const casesWrap = document.getElementById('q-cases-wrap');
+        if (Array.isArray(q.sample_cases) && q.sample_cases.length) {
+          casesWrap.style.display = '';
+          document.getElementById('q-cases').innerHTML = q.sample_cases.map((sc, i) => `
+            <div class="code-block" style="font-size:var(--text-xs);">
+              <div><strong>Case ${i + 1} Input:</strong> ${esc(sc.input)}</div>
+              <div><strong>Expected Output:</strong> ${esc(sc.output)}</div>
+            </div>
+          `).join('');
+        } else {
+          casesWrap.style.display = 'none';
+        }
+
+        const area = document.getElementById('q-answer-area');
+        const qtype = q.question_type;
+        const saved = answers[q.id];
+
+        if (qtype === 'mcq' || qtype === 'true_false' || qtype === 'output_prediction') {
+          area.innerHTML = (q.options || []).map(opt => {
+            const sel = saved === opt;
+            return `
+              <label class="opt-card ${sel ? 'selected' : ''}">
+                <input type="radio" name="opt_${q.id}" value="${esc(opt)}" ${sel ? 'checked' : ''}>
+                <span style="font-size:var(--text-sm);color:var(--text);line-height:1.5;">${esc(opt)}</span>
+              </label>`;
+          }).join('');
+          area.querySelectorAll('input[type="radio"]').forEach(inp => {
+            inp.addEventListener('change', () => {
+              answers[q.id] = inp.value;
+              saveDraft();
+              renderQuestion();
+            });
+          });
+        } else if (qtype === 'multi_select') {
+          const curArr = Array.isArray(saved) ? saved : [];
+          area.innerHTML = `<div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:8px;">Select all options that apply</div>` +
+            (q.options || []).map(opt => {
+              const sel = curArr.includes(opt);
+              return `
+                <label class="opt-card ${sel ? 'selected' : ''}">
+                  <input type="checkbox" value="${esc(opt)}" ${sel ? 'checked' : ''}>
+                  <span style="font-size:var(--text-sm);color:var(--text);line-height:1.5;">${esc(opt)}</span>
+                </label>`;
+            }).join('');
+          area.querySelectorAll('input[type="checkbox"]').forEach(inp => {
+            inp.addEventListener('change', () => {
+              const list = Array.isArray(answers[q.id]) ? [...answers[q.id]] : [];
+              if (inp.checked && !list.includes(inp.value)) list.push(inp.value);
+              if (!inp.checked) {
+                const idx = list.indexOf(inp.value);
+                if (idx >= 0) list.splice(idx, 1);
+              }
+              answers[q.id] = list;
+              saveDraft();
+              renderQuestion();
+            });
+          });
+        } else if (qtype === 'coding' || qtype === 'sql' || qtype === 'debugging') {
+          const curObj = (saved && typeof saved === 'object' && !Array.isArray(saved))
+            ? saved
+            : { answer: typeof saved === 'string' ? saved : (q.starter_code || ''), language: q.language || (qtype === 'sql' ? 'sql' : 'python') };
+          const langs = qtype === 'sql' ? ['sql', 'postgresql', 'mysql'] : ['python', 'javascript', 'java', 'cpp', 'sql'];
+          area.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+              <select id="code-lang" class="input" style="width:auto;min-width:140px;padding:6px 28px 6px 10px;">
+                ${langs.map(l => `<option value="${l}" ${curObj.language === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}
+              </select>
+              <span style="font-size:11px;color:var(--text-muted);">AI Rubric &amp; Logic Evaluation (No Live Execution Sandbox)</span>
+            </div>
+            <textarea id="code-area" class="code-editor" spellcheck="false" placeholder="Write your solution here...">${esc(curObj.answer)}</textarea>`;
+          const langSel = document.getElementById('code-lang');
+          const codeBox = document.getElementById('code-area');
+          const syncCode = () => {
+            answers[q.id] = { answer: codeBox.value, language: langSel.value };
+            saveDraft();
+            renderPalette();
+          };
+          codeBox.addEventListener('input', syncCode);
+          langSel.addEventListener('change', syncCode);
+          codeBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              const start = codeBox.selectionStart;
+              const end = codeBox.selectionEnd;
+              codeBox.value = codeBox.value.substring(0, start) + '    ' + codeBox.value.substring(end);
+              codeBox.selectionStart = codeBox.selectionEnd = start + 4;
+              syncCode();
+            }
+          });
+        } else {
+          const textVal = typeof saved === 'string' ? saved : '';
+          area.innerHTML = `
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:8px;">Write a clear, structured explanation</div>
+            <textarea id="subj-area" class="input" rows="6" placeholder="Type your answer here...">${esc(textVal)}</textarea>`;
+          const subj = document.getElementById('subj-area');
+          subj.addEventListener('input', () => {
+            answers[q.id] = subj.value;
+            saveDraft();
+            renderPalette();
+          });
+        }
+
+        document.getElementById('prev-btn').disabled = currentIdx === 0;
+        const nextBtn = document.getElementById('next-btn');
+        nextBtn.textContent = currentIdx === qs.length - 1 ? 'Review & Submit' : 'Next Question';
+      }
+
+      document.getElementById('prev-btn').addEventListener('click', () => {
+        if (currentIdx > 0) { currentIdx--; renderQuestion(); }
+      });
+
+      document.getElementById('next-btn').addEventListener('click', () => {
+        if (currentIdx < testData.questions.length - 1) {
+          currentIdx++;
+          renderQuestion();
+        } else {
+          openSubmitModal();
+        }
+      });
+
+      document.getElementById('mark-btn').addEventListener('click', () => {
+        const q = testData.questions[currentIdx];
+        marked[q.id] = !marked[q.id];
+        saveDraft();
+        renderQuestion();
+      });
+
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        const q = testData.questions[currentIdx];
+        delete answers[q.id];
+        saveDraft();
+        renderQuestion();
+      });
+
+      function openSubmitModal() {
+        const qs = testData.questions;
+        const ansCount = qs.filter(q => isAnswered(q.id)).length;
+        const markCount = qs.filter(q => marked[q.id]).length;
+        const unansCount = qs.length - ansCount;
+        document.getElementById('submit-summary').innerHTML = `
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Answered:</span><strong class="mono" style="color:var(--green)">${ansCount}</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Unanswered:</span><strong class="mono" style="color:var(--red)">${unansCount}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>Marked for Review:</span><strong class="mono" style="color:var(--amber)">${markCount}</strong></div>`;
+        document.getElementById('submitModal').classList.add('active');
+      }
+
+      document.getElementById('open-submit-btn').addEventListener('click', openSubmitModal);
+      document.getElementById('cancel-submit-btn').addEventListener('click', () => {
+        document.getElementById('submitModal').classList.remove('active');
+      });
+      document.getElementById('confirm-submit-btn').addEventListener('click', () => {
+        document.getElementById('submitModal').classList.remove('active');
+        submitTest();
+      });
+
+      async function submitTest() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        clearInterval(timerInterval);
+        document.getElementById('gradingModal').classList.add('active');
+
+        try {
+          const graded = await apiFetch('/api/assessment/submit/' + encodeURIComponent(aid), {
+            method: 'POST',
+            body: JSON.stringify({
+              answers,
+              sealed_token: sealedToken,
+              history: rxState.get('assessment_history', []),
+              proficiencies: rxState.get('assessment_profs', []),
+              ai_prefs: rxSettings.aiPrefs()
+            })
+          });
+          rxState.set('result_' + aid, graded);
+          if (graded.history_entry) {
+            const hist = rxState.get('assessment_history', []) || [];
+            if (!hist.some(h => h.assessment_id === aid)) hist.push(graded.history_entry);
+            rxState.set('assessment_history', hist);
+          }
+          if (Array.isArray(graded.updated_proficiencies)) {
+            rxState.set('assessment_profs', graded.updated_proficiencies);
+          }
+          try {
+            sessionStorage.removeItem(draftKey);
+            sessionStorage.removeItem(bundleKey);
+          } catch (e) {}
+          window.location.href = '/candidate/assessment/result/' + encodeURIComponent(aid);
+        } catch (e) {
+          isSubmitting = false;
+          document.getElementById('gradingModal').classList.remove('active');
+          toast(e.message || 'Submission failed', 'error');
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

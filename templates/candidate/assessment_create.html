@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Assessment — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .mode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .mode-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 540px) { .mode-grid { grid-template-columns: 1fr; } }
+    .mode-card {
+      padding: 16px; border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; text-align: left; transition: all 0.16s ease;
+    }
+    .mode-card:hover { border-color: var(--primary); }
+    .mode-card.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
+    .skill-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: var(--text-xs); font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .skill-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .skill-pill.selected { background: var(--primary); color: var(--text-inverse); border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    {% include 'candidate/sidebar.html' with context %}
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1>Configure Assessment</h1>
+            <p>Choose an assessment mode, round level, and question setup</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="/candidate/assessment" class="btn btn-sm">Back to Dashboard</a>
+        </div>
+      </div>
+
+      <div id="generating-overlay" style="display:none;max-width:560px;margin:64px auto;text-align:center;">
+        <div class="spinner" style="margin-bottom:16px;"></div>
+        <h3 style="font-family:var(--font-display);font-size:1.3rem;margin-bottom:6px;">Building Your Personalized Assessment</h3>
+        <p class="text-muted" style="font-size:var(--text-sm);">AI is generating balanced, validated questions and preparing your secure test session...</p>
+      </div>
+
+      <div id="builder-wrap">
+        <!-- 4 Assessment Modes -->
+        <div class="mode-grid animate-in">
+          <button type="button" class="mode-card active" data-mode="resume">
+            <div style="font-weight:700;font-size:var(--text-sm);color:var(--text);margin-bottom:4px;">Resume-Based</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);line-height:1.45;">Questions tailored strictly to your resume skills, projects &amp; experience.</div>
+          </button>
+          <button type="button" class="mode-card" data-mode="skill">
+            <div style="font-weight:700;font-size:var(--text-sm);color:var(--text);margin-bottom:4px;">Skill-Based</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);line-height:1.45;">Pick any domain skills, subjects, pedagogy, finance, or tech tools.</div>
+          </button>
+          <button type="button" class="mode-card" data-mode="role">
+            <div style="font-weight:700;font-size:var(--text-sm);color:var(--text);margin-bottom:4px;">Job Role-Based</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);line-height:1.45;">Evaluate readiness for any teaching, corporate, medical, or software role.</div>
+          </button>
+          <button type="button" class="mode-card" data-mode="custom">
+            <div style="font-weight:700;font-size:var(--text-sm);color:var(--text);margin-bottom:4px;">Custom Test</div>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);line-height:1.45;">Full control over topics, difficulty, question count, format &amp; time.</div>
+          </button>
+        </div>
+
+        <div class="grid grid-2">
+          <!-- Left: Mode Options -->
+          <div class="card animate-in delay-1">
+            <div class="card-header">
+              <div class="card-title" id="mode-title">Resume-Based Configuration</div>
+            </div>
+
+            <div id="resume-panel">
+              <div id="resume-status-box" style="padding:14px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);margin-bottom:14px;"></div>
+            </div>
+
+            <div id="skill-panel" style="display:none;">
+              <div class="input-group">
+                <label>Select Skills (up to 6)</label>
+                <div id="skills-picker" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;"></div>
+              </div>
+              <div class="input-group" style="margin-top:14px;">
+                <label>Add Custom Skill / Subject</label>
+                <div style="display:flex;gap:8px;">
+                  <input id="custom-skill-input" class="input" placeholder="e.g. Lesson Planning, Tally GST, Nursing Care, FastAPI">
+                  <button type="button" id="add-skill-btn" class="btn btn-sm">Add</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="role-panel" style="display:none;">
+              <div class="input-group">
+                <label>Target Job Role</label>
+                <select id="role-select" class="input"></select>
+              </div>
+              <div class="input-group">
+                <label>Or Enter Any Custom Role</label>
+                <input id="custom-role-input" class="input" placeholder="e.g. High School Mathematics Teacher, Tax Consultant, Backend Engineer">
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Round, Format & Constraints -->
+          <div class="card animate-in delay-2">
+            <div class="card-header">
+              <div class="card-title">Round &amp; Test Parameters</div>
+            </div>
+
+            <div class="input-group">
+              <label>Assessment Round</label>
+              <select id="round-select" class="input">
+                <option value="1">Round 1 — Basic Knowledge (Fundamentals &amp; MCQs)</option>
+                <option value="2">Round 2 — Intermediate (Scenarios &amp; Multi-Select)</option>
+                <option value="3">Round 3 — Advanced (Case Studies, Scenarios &amp; Analysis)</option>
+                <option value="4">Round 4 — Practical (Case Studies / Domain Tasks / Coding)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="input-group">
+                <label>Difficulty Override</label>
+                <select id="difficulty-select" class="input">
+                  <option value="Basic">Basic</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="Practical">Practical</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Question Format Focus</label>
+                <select id="format-select" class="input">
+                  <option value="balanced">Balanced Mix (Recommended)</option>
+                  <option value="objective">Objective (MCQ / Multi-Select / T-F)</option>
+                  <option value="practical">Practical (Case Study / Scenario / Coding)</option>
+                  <option value="subjective">Subjective (Short Answer / Scenario)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="input-group">
+                <label>Number of Questions</label>
+                <select id="count-select" class="input">
+                  <option value="5">5 Questions (Quick)</option>
+                  <option value="8" selected>8 Questions (Standard)</option>
+                  <option value="10">10 Questions (Thorough)</option>
+                  <option value="12">12 Questions (Comprehensive)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Time Limit</label>
+                <select id="time-select" class="input">
+                  <option value="5">5 Minutes</option>
+                  <option value="10">10 Minutes</option>
+                  <option value="15" selected>15 Minutes</option>
+                  <option value="20">20 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" id="start-btn" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;">
+              Generate &amp; Start Assessment
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (async function () {
+      let currentMode = 'resume';
+      const selectedSkills = new Set();
+      let skillList = [];
+      let resume = rxState.get('resume');
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const initRound = urlParams.get('round');
+      if (initRound && ['1', '2', '3', '4'].includes(initRound)) {
+        document.getElementById('round-select').value = initRound;
+        syncDifficultyFromRound(initRound);
+      }
+
+      document.getElementById('round-select').addEventListener('change', (e) => {
+        syncDifficultyFromRound(e.target.value);
+      });
+
+      function syncDifficultyFromRound(r) {
+        const map = { '1': 'Basic', '2': 'Intermediate', '3': 'Advanced', '4': 'Practical' };
+        document.getElementById('difficulty-select').value = map[r] || 'Basic';
+      }
+
+      // Load dashboard metadata for skills & roles
+      try {
+        const meta = await apiFetch('/api/assessment/dashboard');
+        skillList = meta.skill_catalog || [];
+        const roleSel = document.getElementById('role-select');
+        (meta.role_catalog || []).forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = r;
+          roleSel.appendChild(opt);
+        });
+      } catch (e) {}
+
+      try {
+        const srvRes = await apiFetch('/api/resume');
+        if (srvRes) {
+          resume = srvRes;
+          rxState.set('resume', srvRes);
+        }
+      } catch (e) {}
+
+      renderResumeStatus();
+      renderSkillsPicker();
+
+      function renderResumeStatus() {
+        const box = document.getElementById('resume-status-box');
+        if (resume) {
+          box.innerHTML = `
+            <div style="font-weight:700;color:var(--green);font-size:var(--text-sm);margin-bottom:6px;">Resume Ready: ${esc(resume.name || 'Candidate')}</div>
+            <div style="font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:8px;">Questions will adapt to your ${(resume.skills || []).length} listed skills and ${(resume.projects || []).length} project(s).</div>
+            <div class="tags">${(resume.skills || []).slice(0, 8).map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div>`;
+        } else {
+          box.innerHTML = `
+            <div style="font-weight:700;color:var(--amber);font-size:var(--text-sm);margin-bottom:4px;">No resume uploaded yet</div>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:10px;">Upload your resume to unlock personalized Resume-Based tests, or switch to Skill / Role mode.</p>
+            <a href="/candidate/upload" class="btn btn-primary btn-sm">Upload Resume</a>`;
+        }
+      }
+
+      function renderSkillsPicker() {
+        const wrap = document.getElementById('skills-picker');
+        wrap.innerHTML = '';
+        skillList.forEach(s => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'skill-pill' + (selectedSkills.has(s) ? ' selected' : '');
+          btn.textContent = s;
+          btn.addEventListener('click', () => {
+            if (selectedSkills.has(s)) {
+              selectedSkills.delete(s);
+            } else {
+              if (selectedSkills.size >= 6) {
+                toast('You can select up to 6 skills per test', 'error');
+                return;
+              }
+              selectedSkills.add(s);
+            }
+            renderSkillsPicker();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      document.getElementById('add-skill-btn').addEventListener('click', () => {
+        const inp = document.getElementById('custom-skill-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        if (!skillList.includes(val)) skillList.unshift(val);
+        if (selectedSkills.size < 6) selectedSkills.add(val);
+        inp.value = '';
+        renderSkillsPicker();
+      });
+
+      document.querySelectorAll('.mode-card').forEach(card => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('active'));
+          card.classList.add('active');
+          currentMode = card.dataset.mode;
+
+          const titles = {
+            resume: 'Resume-Based Configuration',
+            skill: 'Skill-Based Configuration',
+            role: 'Job Role Configuration',
+            custom: 'Custom Assessment Configuration'
+          };
+          document.getElementById('mode-title').textContent = titles[currentMode];
+          document.getElementById('resume-panel').style.display = currentMode === 'resume' ? '' : 'none';
+          document.getElementById('skill-panel').style.display = (currentMode === 'skill' || currentMode === 'custom') ? '' : 'none';
+          document.getElementById('role-panel').style.display = (currentMode === 'role' || currentMode === 'custom') ? '' : 'none';
+        });
+      });
+
+      document.getElementById('start-btn').addEventListener('click', async () => {
+        const customRole = document.getElementById('custom-role-input').value.trim();
+        const selectedRole = customRole || document.getElementById('role-select').value;
+        const payload = {
+          mode: currentMode,
+          skills: [...selectedSkills],
+          target_role: (currentMode === 'role' || currentMode === 'custom') ? selectedRole : '',
+          round: parseInt(document.getElementById('round-select').value, 10),
+          difficulty: document.getElementById('difficulty-select').value,
+          format_pref: document.getElementById('format-select').value,
+          num_questions: parseInt(document.getElementById('count-select').value, 10),
+          time_limit_minutes: parseInt(document.getElementById('time-select').value, 10),
+          resume: resume,
+          ai_prefs: rxSettings.aiPrefs()
+        };
+
+        if (currentMode === 'resume' && !resume) {
+          toast('Please upload your resume first, or choose Skill/Role mode', 'error');
+          return;
+        }
+        if (currentMode === 'skill' && payload.skills.length === 0) {
+          toast('Select at least one skill', 'error');
+          return;
+        }
+
+        document.getElementById('builder-wrap').style.display = 'none';
+        document.getElementById('generating-overlay').style.display = '';
+
+        try {
+          const created = await apiFetch('/api/assessment/generate', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          try {
+            sessionStorage.setItem('rx_test_bundle_' + created.assessment_id, JSON.stringify(created));
+          } catch (err) {}
+          window.location.href = '/candidate/assessment/take/' + encodeURIComponent(created.assessment_id);
+        } catch (e) {
+          document.getElementById('generating-overlay').style.display = 'none';
+          document.getElementById('builder-wrap').style.display = '';
+          toast(e.message || 'Failed to create assessment', 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

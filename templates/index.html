@@ -3,210 +3,365 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Resumex — AI Career Intelligence</title>
+  <title>ResumeX — Universal Resume Analysis &amp; Career Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+  {% include 'partials/theme_init.html' %}
   <style>
-    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{
-      font-family:'Inter',system-ui,sans-serif;
-      background:#F9FAFB;color:#09090B;
-      min-height:100vh;display:flex;flex-direction:column;align-items:center;
-      padding:40px 24px;
-      overflow-x:hidden;
+    .lp-shell { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    .lp-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 18px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap;
     }
-    body::-webkit-scrollbar{display:none}
-    body{scrollbar-width:none}
-    body::before{
-      content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
-      background:
-        radial-gradient(ellipse 70% 55% at 72% 15%, rgba(79,70,229,0.10) 0%, transparent 60%),
-        radial-gradient(ellipse 55% 45% at 15% 85%, rgba(124,58,237,0.07) 0%, transparent 55%),
-        radial-gradient(ellipse 40% 30% at 50% 45%, rgba(245,158,11,0.04) 0%, transparent 60%);
+    .lp-nav-links { display: flex; align-items: center; gap: 20px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .lp-nav-links a:hover { color: var(--primary); }
+    .lp-nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Hero Banner with authentic natural desk & resume portfolio photography */
+    .lp-hero {
+      margin-top: 26px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      background-color: var(--surface);
+      background-image: url('/static/img/resume-desk-bg.jpg');
+      background-size: cover;
+      background-position: right center;
+      box-shadow: var(--shadow-sm);
     }
-    body::after{
-      content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
-      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
+    .lp-hero-scrim {
+      padding: 56px 48px;
+      background: linear-gradient(95deg,
+        var(--surface) 0%,
+        color-mix(in srgb, var(--surface) 95%, transparent) 48%,
+        color-mix(in srgb, var(--surface) 64%, transparent) 76%,
+        color-mix(in srgb, var(--surface) 28%, transparent) 100%);
+    }
+    [data-mode="dark"] .lp-hero-scrim {
+      background: linear-gradient(95deg,
+        var(--surface) 0%,
+        color-mix(in srgb, var(--surface) 95%, transparent) 52%,
+        color-mix(in srgb, var(--surface) 74%, transparent) 80%,
+        color-mix(in srgb, var(--surface) 46%, transparent) 100%);
+    }
+    .lp-hero-inner { max-width: 590px; }
+    .lp-eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      margin-bottom: 16px;
+    }
+    .lp-hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.05rem, 3.9vw, 2.95rem);
+      font-weight: 600;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .lp-hero p {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      line-height: 1.68;
+      margin-bottom: 22px;
+    }
+    .domain-ribbon {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 24px;
+    }
+    .domain-tag {
+      font-size: 11.5px; font-weight: 600; padding: 4px 10px;
+      border-radius: var(--radius-sm); background: var(--surface);
+      border: 1px solid var(--border); color: var(--text-secondary);
+    }
+    .lp-hero-meta {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-top: 22px; padding-top: 16px;
+      border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--text-muted);
     }
 
-    .container{max-width:540px;width:100%;text-align:center;position:relative;z-index:1;margin:auto}
+    /* Editorial Sections */
+    .lp-sec { padding: 52px 0 12px; }
+    .lp-sec-head { max-width: 660px; margin-bottom: 28px; }
+    .lp-sec-tag {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--primary); margin-bottom: 8px;
+    }
+    .lp-sec-head h2 {
+      font-family: var(--font-display); font-size: 1.82rem; font-weight: 600;
+      line-height: 1.2; letter-spacing: -0.02em; color: var(--text); margin-bottom: 10px;
+    }
+    .lp-sec-head p { font-size: var(--text-base); color: var(--text-secondary); line-height: 1.65; }
 
-    .logo{
-      width:64px;height:64px;border-radius:18px;margin:0 auto 32px;
-      display:flex;align-items:center;justify-content:center;
-      background:linear-gradient(135deg,#4F46E5 0%,#7C3AED 60%,#A855F7 100%);
-      color:#fff;font-weight:800;font-size:26px;
-      box-shadow:0 10px 28px rgba(79,70,229,.35),0 0 0 6px rgba(79,70,229,.08);
-      animation:fadeIn .6s ease both;
+    .lp-intro-strip {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start;
+      padding: 28px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface);
     }
-    h1{
-      font-size:2.75rem;font-weight:800;letter-spacing:-.04em;line-height:1.1;
-      margin-bottom:16px;
-      animation:fadeIn .6s ease .1s both;
+    .lp-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .lp-step {
+      padding: 20px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface);
     }
-    h1 span{color:#4F46E5;display:inline}
-    .subtitle{
-      font-size:1.0625rem;color:#6B7280;line-height:1.7;
-      margin-bottom:48px;max-width:440px;margin-left:auto;margin-right:auto;
-      animation:fadeIn .6s ease .2s both;
+    .lp-step-num {
+      font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700;
+      color: var(--primary); margin-bottom: 10px;
+    }
+    .lp-workflow-split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .lp-portal-panel {
+      padding: 28px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+      background: var(--surface); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .lp-rumi-box {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center;
+      padding: 30px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface);
+    }
+    .lp-rumi-sample {
+      padding: 16px; border-radius: var(--radius); background: var(--bg); border: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .lp-cta-band {
+      margin-top: 52px; padding: 34px 32px; border-radius: var(--radius-lg);
+      border: 1px solid var(--border); background: var(--sidebar-bg);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .lp-footer {
+      margin-top: 48px; padding: 22px 0 42px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: var(--text-xs); color: var(--text-muted);
     }
 
-    .portals{display:grid;grid-template-columns:1fr 1fr;gap:14px;animation:fadeIn .6s ease .3s both}
-    .portal-card{
-      padding:28px 24px;border-radius:14px;text-align:left;
-      border:1px solid #E5E7EB;background:linear-gradient(180deg,#fff 0%,#FDFDFE 100%);
-      transition:all .25s cubic-bezier(.4,0,.2,1);
-      cursor:pointer;text-decoration:none;color:inherit;
-      position:relative;overflow:hidden;
+    @media (max-width: 860px) {
+      .lp-nav-links { display: none; }
+      .lp-hero-scrim { padding: 34px 22px; background: color-mix(in srgb, var(--surface) 90%, transparent); }
+      .lp-intro-strip, .lp-workflow-split, .lp-rumi-box { grid-template-columns: 1fr; }
+      .lp-steps { grid-template-columns: repeat(2, 1fr); }
     }
-    .portal-card::before{
-      content:'';position:absolute;top:0;left:0;right:0;height:3px;
-      background:linear-gradient(90deg,#4F46E5,#7C3AED,#A855F7);
-      opacity:0;transition:opacity .25s;
-    }
-    .portal-card:hover{border-color:#D8D9DE;transform:translateY(-4px);box-shadow:0 14px 34px rgba(79,70,229,.12),0 4px 12px rgba(0,0,0,.05)}
-    .portal-card:active{transform:translateY(0) scale(.98);box-shadow:0 2px 8px rgba(0,0,0,.05)}
-    .portal-icon{
-      width:42px;height:42px;border-radius:11px;margin-bottom:16px;
-      display:flex;align-items:center;justify-content:center;
-      font-size:18px;border:1px solid rgba(0,0,0,.04);
-      box-shadow:0 1px 3px rgba(0,0,0,.04);
-    }
-    .portal-card:hover::before{opacity:1}
-    .portal-card h2{font-size:0.9375rem;font-weight:600;margin-bottom:6px;letter-spacing:-.01em}
-    .portal-card p{font-size:0.8125rem;color:#6B7280;line-height:1.55}
-    .portal-card .arrow{
-      display:inline-flex;align-items:center;gap:6px;
-      margin-top:16px;font-size:0.8125rem;color:#4F46E5;font-weight:600;
-      transition:gap .2s,color .2s;
-    }
-    .portal-card:hover .arrow{gap:10px;color:#4338CA}
-
-    .divider{
-      display:flex;align-items:center;gap:16px;
-      margin:36px 0;animation:fadeIn .6s ease .4s both;
-    }
-    .divider::before,.divider::after{content:'';flex:1;height:1px;background:#E5E7EB}
-    .divider span{font-size:0.6875rem;color:#9CA3AF;font-weight:500;text-transform:uppercase;letter-spacing:.08em}
-
-    .features{
-      display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
-      animation:fadeIn .6s ease .5s both;
-    }
-    .feature-group + .feature-group{margin-top:30px}
-    .feature-group + .feature-group .features{animation-delay:.6s}
-    .feature-group-label{
-      display:flex;align-items:center;gap:8px;
-      text-align:left;font-size:0.6875rem;color:#6B7280;font-weight:600;
-      text-transform:uppercase;letter-spacing:.09em;margin-bottom:12px;padding-left:2px;
-    }
-    .feature-group-label::before{content:'';width:8px;height:8px;border-radius:50%}
-    .label-candidate::before{background:linear-gradient(135deg,#4F46E5,#7C3AED)}
-    .label-recruiter::before{background:linear-gradient(135deg,#F59E0B,#D97706)}
-    .feature{
-      padding:18px 14px;border-radius:12px;
-      background:rgba(255,255,255,.65);border:1px solid #F1F2F4;
-      text-decoration:none;color:inherit;
-      transition:all .22s cubic-bezier(.4,0,.2,1);
-    }
-    .feature:hover{background:#fff;border-color:#E4E5E9;transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.06)}
-    .feature:active{transform:translateY(0) scale(.97)}
-    .feature-icon{
-      width:36px;height:36px;border-radius:10px;margin:0 auto 12px;
-      display:flex;align-items:center;justify-content:center;
-      font-size:17px;border:1px solid rgba(0,0,0,.04);
-      box-shadow:0 1px 3px rgba(0,0,0,.04);
-    }
-    .feature h3{font-size:0.75rem;font-weight:600;margin-bottom:3px}
-    .feature p{font-size:0.7rem;color:#9CA3AF;line-height:1.5}
-
-    .footer{
-      margin-top:52px;font-size:0.75rem;
-      color:#B8BCC4;animation:fadeIn .6s ease .7s both;
-      display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
-    }
-    .footer .dot{width:3px;height:3px;border-radius:50%;background:#D6D8DD}
-    .footer a{color:#9CA3AF;transition:color .2s}
-    .footer a:hover{color:#4F46E5}
-
-    @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-    @media(max-width:480px){
-      .portals{grid-template-columns:1fr}
-      .features{grid-template-columns:1fr}
-      h1{font-size:2rem}
+    @media (max-width: 540px) {
+      .lp-steps { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="logo">R</div>
-    <h1>Career Intelligence,<br><span>Simplified.</span></h1>
-    <p class="subtitle">AI-powered tools to analyze your resume, match with jobs, and prepare for interviews.</p>
-
-    <div class="portals">
-      <a href="/candidate" class="portal-card">
-        <div class="portal-icon" style="background:#F5F3FF">&#128100;</div>
-        <h2>For Candidates</h2>
-        <p>Optimize your resume, find matching roles, and ace interviews.</p>
-        <span class="arrow">Enter portal <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+  <div class="lp-shell">
+    <!-- 1. Navigation Bar -->
+    <header class="lp-nav">
+      <a href="/" style="display:flex;align-items:center;gap:10px;">
+        <span class="brand-logo">R</span>
+        <span class="brand-name">ResumeX</span>
       </a>
-      <a href="/hr" class="portal-card">
-        <div class="portal-icon" style="background:#FFF7ED">&#128188;</div>
-        <h2>For Recruiters</h2>
-        <p>Post jobs, match candidates, and shortlist top talent with AI.</p>
-        <span class="arrow">Enter portal <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-      </a>
-    </div>
-
-    <div class="divider"><span>What you can do</span></div>
-
-    <div class="feature-group">
-      <div class="feature-group-label label-candidate">For Candidates</div>
-      <div class="features">
-        <a href="/candidate/upload" class="feature">
-          <div class="feature-icon" style="background:#F5F3FF;color:#7C3AED">&#128202;</div>
-          <h3>Resume Analysis</h3>
-          <p>AI-powered profile breakdown</p>
-        </a>
-        <a href="/candidate/jobs" class="feature">
-          <div class="feature-icon" style="background:#EFF6FF;color:#2563EB">&#127919;</div>
-          <h3>Job Matching</h3>
-          <p>Find roles that fit you</p>
-        </a>
-        <a href="/candidate/interview" class="feature">
-          <div class="feature-icon" style="background:#F0FDF4;color:#16A34A">&#128172;</div>
-          <h3>Interview Prep</h3>
-          <p>Practice with AI questions</p>
-        </a>
+      <nav class="lp-nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#assessment">Self Assessment</a>
+        <a href="#rumi">Meet Rumi</a>
+      </nav>
+      <div class="lp-nav-actions">
+        <div data-theme-picker data-direction="down"></div>
+        <a href="/candidate/settings" class="btn btn-ghost btn-sm" data-i18n="nav.settings">Settings</a>
+        <a href="/candidate" class="btn btn-primary btn-sm">Open Workspace</a>
       </div>
-    </div>
+    </header>
 
-    <div class="feature-group">
-      <div class="feature-group-label label-recruiter">For Recruiters</div>
-      <div class="features">
-        <a href="/hr/jobs/create" class="feature">
-          <div class="feature-icon" style="background:#FFFBEB;color:#D97706">&#128203;</div>
-          <h3>Post Jobs</h3>
-          <p>Create openings powered by AI</p>
-        </a>
-        <a href="/hr/shortlist" class="feature">
-          <div class="feature-icon" style="background:#FFF1F2;color:#E11D48">&#9889;</div>
-          <h3>AI Shortlisting</h3>
-          <p>Shortlist top talent fast</p>
-        </a>
-        <a href="/hr/compare" class="feature">
-          <div class="feature-icon" style="background:#ECFEFF;color:#0891B2">&#128200;</div>
-          <h3>Compare Candidates</h3>
-          <p>Side-by-side skill comparison</p>
-        </a>
+    <!-- 2. Hero Section -->
+    <section class="lp-hero animate-in">
+      <div class="lp-hero-scrim">
+        <div class="lp-hero-inner">
+          <span class="lp-eyebrow">Universal Resume Intelligence &middot; All Career Fields</span>
+          <h1 id="lp-hero-title">Analyze any resume across every profession — in English, हिन्दी, or Bilingual.</h1>
+          <p id="lp-hero-desc">Whether your resume is for Teaching &amp; Education, Frontend, Backend, or Full-Stack Engineering, Finance &amp; Commerce, Healthcare, Design, or Campus Placements — ResumeX reads your PDF or DOCX cleanly and delivers honest evaluations, skill-gap roadmaps, domain assessments, and interview practice.</p>
+          <div class="domain-ribbon" aria-label="Supported career fields">
+            <span class="domain-tag">Teaching &amp; Academia</span>
+            <span class="domain-tag">Frontend / Backend / Full-Stack</span>
+            <span class="domain-tag">Finance &amp; Commerce</span>
+            <span class="domain-tag">Healthcare &amp; Nursing</span>
+            <span class="domain-tag">Design, Marketing &amp; HR</span>
+            <span class="domain-tag">Core Engineering &amp; Freshers</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="/candidate/analysis" class="btn btn-primary btn-lg">Analyze My Resume</a>
+            <a href="/hr" class="btn btn-lg">Recruiter Workspace</a>
+          </div>
+          <div class="lp-hero-meta">
+            <span>PDF, DOCX &amp; Table Layouts</span>
+            <span>&middot;</span>
+            <span>English, हिन्दी &amp; Bilingual Conversion</span>
+            <span>&middot;</span>
+            <span>6 Natural Themes (Light &amp; Dark)</span>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="footer">
-      Built with Groq + Llama <span class="dot"></span> <a href="https://github.com/anapearl06/Resumex" target="_blank">GitHub</a>
-    </div>
+    <!-- 3. Product Introduction -->
+    <section class="lp-sec">
+      <div class="lp-intro-strip">
+        <div>
+          <div class="lp-sec-tag">Built for Every Field</div>
+          <h2 style="font-family:var(--font-display);font-size:1.55rem;font-weight:600;margin-bottom:10px;color:var(--text);">No fixed template, no IT-only bias — every resume gets judged by its own profession.</h2>
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.7;">A school teacher's resume highlights pedagogy, B.Ed/CTET credentials, and classroom outcomes; a backend engineer's resume highlights APIs, databases, and system scale; a commerce graduate's resume highlights accounting, GST, and audits. ResumeX detects your domain automatically and tailors every section — skill grouping, ATS readability, gap analysis, assessments, and interview questions — to your exact field.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="padding:13px 15px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border-subtle);">
+            <strong style="font-size:var(--text-sm);color:var(--text);">One-Click हिन्दी &amp; Bilingual Mode</strong>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Read or convert any resume analysis, JD match, or skill report into Hindi (हिन्दी), English, or Bilingual anytime.</div>
+          </div>
+          <div style="padding:13px 15px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border-subtle);">
+            <strong style="font-size:var(--text-sm);color:var(--text);">Zero Fabricated Facts</strong>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Extracted resume qualifications and experience are strictly separated from AI wording suggestions.</div>
+          </div>
+          <div style="padding:13px 15px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border-subtle);">
+            <strong style="font-size:var(--text-sm);color:var(--text);">Candidate &amp; Recruiter Portals</strong>
+            <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px;">Switch cleanly between personal career preparation and multi-candidate hiring shortlists.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Candidate & Recruiter Workflow Split -->
+    <section class="lp-sec" id="features">
+      <div class="lp-sec-head">
+        <div class="lp-sec-tag">Two Focused Workspaces</div>
+        <h2>Practical tools for candidates and hiring teams alike.</h2>
+        <p>Every feature adapts to the uploaded resume's field, experience level, and preferred language.</p>
+      </div>
+
+      <div class="lp-workflow-split">
+        <div class="lp-portal-panel">
+          <div>
+            <span class="badge badge-blue" style="margin-bottom:12px;">Candidate Portal</span>
+            <h3 style="font-family:var(--font-display);font-size:1.35rem;margin-bottom:8px;color:var(--text);">Understand, improve, and practice</h3>
+            <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:16px;">Turn any resume into a clear, domain-relevant improvement plan.</p>
+            <div class="list-item"><strong style="color:var(--text);">Universal Resume Analysis</strong> — domain-specific skill grouping, education &amp; experience review, readability indicator, and हिन्दी/English conversion.</div>
+            <div class="list-item"><strong style="color:var(--text);">Role Matches &amp; JD Matcher</strong> — discover suitable roles in your field or match against any job description.</div>
+            <div class="list-item"><strong style="color:var(--text);">Skill Gap &amp; Interview Prep</strong> — step-by-step learning plan plus 6 tailored interview categories with practice grading.</div>
+            <div class="list-item"><strong style="color:var(--text);">Domain Self-Assessments</strong> — 4 progressive rounds adapting to teaching, business, healthcare, or coding roles.</div>
+          </div>
+          <div style="margin-top:20px;">
+            <a href="/candidate" class="btn btn-primary">Enter Candidate Portal &rarr;</a>
+          </div>
+        </div>
+
+        <div class="lp-portal-panel">
+          <div>
+            <span class="badge badge-amber" style="margin-bottom:12px;">Recruiter Portal</span>
+            <h3 style="font-family:var(--font-display);font-size:1.35rem;margin-bottom:8px;color:var(--text);">Organize, compare, and shortlist fairly</h3>
+            <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;margin-bottom:16px;">Evaluate applicants across teaching, corporate, medical, or engineering roles.</p>
+            <div class="list-item"><strong style="color:var(--text);">Job Management</strong> — create, edit, pause, or close openings for any department or industry.</div>
+            <div class="list-item"><strong style="color:var(--text);">Searchable Candidate Pool</strong> — parse PDF/DOCX resumes (including multi-column &amp; table layouts), search, and filter.</div>
+            <div class="list-item"><strong style="color:var(--text);">Explainable AI Shortlisting</strong> — transparent Strong, Potential, and Weak tiers with clear skill rationales.</div>
+            <div class="list-item"><strong style="color:var(--text);">Side-by-Side Comparison &amp; CSV/JSON Reports</strong> — compare candidates factually and export clean hiring reports.</div>
+          </div>
+          <div style="margin-top:20px;">
+            <a href="/hr" class="btn">Enter Recruiter Portal &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. How ResumeX Works -->
+    <section class="lp-sec" id="how-it-works">
+      <div class="lp-sec-head">
+        <div class="lp-sec-tag">How It Works</div>
+        <h2>From raw document to actionable clarity in four steps.</h2>
+      </div>
+      <div class="lp-steps">
+        <div class="lp-step">
+          <div class="lp-step-num">01 / EXTRACT</div>
+          <h3 style="font-size:var(--text-base);margin-bottom:6px;">Read Any Resume Layout</h3>
+          <p style="font-size:var(--text-xs);color:var(--text-secondary);line-height:1.6;">PyMuPDF and python-docx read paragraphs, headers, and table cells across single or multi-column resumes.</p>
+        </div>
+        <div class="lp-step">
+          <div class="lp-step-num">02 / ANALYZE</div>
+          <h3 style="font-size:var(--text-base);margin-bottom:6px;">Domain-Aware Review</h3>
+          <p style="font-size:var(--text-xs);color:var(--text-secondary);line-height:1.6;">Detects your profession automatically and evaluates education, experience, initiatives, and readability.</p>
+        </div>
+        <div class="lp-step">
+          <div class="lp-step-num">03 / TRANSLATE</div>
+          <h3 style="font-size:var(--text-base);margin-bottom:6px;">English, हिन्दी &amp; Bilingual</h3>
+          <p style="font-size:var(--text-xs);color:var(--text-secondary);line-height:1.6;">Switch interface labels or convert your entire resume report into सरल हिन्दी or Bilingual in one click.</p>
+        </div>
+        <div class="lp-step">
+          <div class="lp-step-num">04 / PRACTICE</div>
+          <h3 style="font-size:var(--text-base);margin-bottom:6px;">Assess &amp; Prepare</h3>
+          <p style="font-size:var(--text-xs);color:var(--text-secondary);line-height:1.6;">Take timed domain assessments, practice interview answers, and chat with Rumi on every screen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Assessment & Engineering -->
+    <section class="lp-sec" id="assessment">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="lp-sec-tag">Adaptive Self Assessment</div>
+          <h2 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:10px;">Tests tailored to your actual profession.</h2>
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.65;margin-bottom:16px;">Take Resume-Based, Skill-Based, Role-Based, or Custom tests across 4 progressive rounds — case studies &amp; classroom/workplace scenarios for non-coding fields, and coding/SQL/debugging for tech roles.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+            <span class="tag">All Career Domains</span>
+            <span class="tag">MCQ &amp; Case Studies</span>
+            <span class="tag">Coding &amp; SQL (Tech)</span>
+            <span class="tag">Written Mock Interview</span>
+          </div>
+          <a href="/candidate/assessment" class="btn btn-primary btn-sm">Explore Self Assessment</a>
+        </div>
+
+        <div class="card">
+          <div class="lp-sec-tag">Clean Architecture</div>
+          <h2 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:10px;">Fast, serverless-ready, and transparent.</h2>
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.65;margin-bottom:14px;">Built with semantic HTML, custom CSS design tokens, Flask, Pydantic v2, and Groq LLMs — engineered to deploy seamlessly on Vercel.</p>
+          <div class="list-item" style="padding:8px 0;"><strong>Trilingual Support:</strong> English, हिन्दी (Devanagari), Bilingual (EN + हिं), and Hinglish.</div>
+          <div class="list-item" style="padding:8px 0;"><strong>6 Natural Themes:</strong> Warm Paper, Linen &amp; Oak, Botanical Sage, Oxford Ink, Mulberry Press &amp; Espresso Study.</div>
+          <div class="list-item" style="padding:8px 0;"><strong>Privacy-First:</strong> Contact PII is stripped before AI evaluation, with full browser storage controls.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Meet Rumi -->
+    <section class="lp-sec" id="rumi">
+      <div class="lp-rumi-box">
+        <div>
+          <div class="lp-sec-tag">AI Career Companion</div>
+          <h2 style="font-family:var(--font-display);font-size:1.65rem;margin-bottom:10px;">Meet Rumi — career guidance in your language.</h2>
+          <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.65;margin-bottom:18px;">Whether you are preparing for a school teaching interview, refining a finance CV, or checking backend project bullets, open Rumi anytime in English, हिन्दी, Bilingual, or Hinglish.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.askRumi && window.askRumi('नमस्ते Rumi! आप किसी भी फील्ड के रिज्यूमे को सुधारने में कैसे मदद करती हैं?')">Chat with Rumi</button>
+            <a href="/candidate/settings" class="btn btn-sm">Language &amp; Theme Settings</a>
+          </div>
+        </div>
+        <div class="lp-rumi-sample">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Sample Guidance (English / हिन्दी)</div>
+          <div class="rumi-msg user" style="font-size:var(--text-xs);">मेरा टीचिंग रिज्यूमे है — इसे और मजबूत कैसे बनाऊँ?</div>
+          <div class="rumi-msg assistant" style="font-size:var(--text-xs);">अपने शिक्षण अनुभव में ये 3 चीज़ें साफ़ लिखें: (1) कौन-सी कक्षाएँ व विषय पढ़ाए, (2) पाठ योजना या गतिविधि-आधारित शिक्षण तरीके, और (3) छात्रों के परिणाम या B.Ed/CTET योग्यताएँ।</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Final CTA -->
+    <section class="lp-cta-band">
+      <div>
+        <h2 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:4px;color:var(--text);">Ready to analyze your resume?</h2>
+        <p style="font-size:var(--text-sm);color:var(--text-secondary);">Upload any PDF or DOCX resume from any career field and view insights in English or हिन्दी.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="/candidate/analysis" class="btn btn-primary">Start Resume Analysis</a>
+        <a href="/hr" class="btn">Open Recruiter Portal</a>
+      </div>
+    </section>
+
+    <!-- 9. Footer -->
+    <footer class="lp-footer">
+      <span>ResumeX &middot; Universal Career Intelligence &amp; Recruitment Platform</span>
+      <span>HTML5 &middot; CSS3 &middot; Python Flask &middot; Pydantic &middot; Vercel Ready</span>
+    </footer>
   </div>
+
+  <script src="/static/js/main.js"></script>
+  {% include 'partials/rumi.html' %}
 </body>
 </html>

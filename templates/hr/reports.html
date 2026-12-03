@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Hiring Reports — ResumeX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+</head>
+<body>
+  <div class="layout">
+    {% include 'hr/sidebar.html' with context %}
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-header">
+            <h1 data-i18n="nav.hr_reports">Hiring Reports</h1>
+            <p>View, print, or download real CSV and JSON snapshots of your recruiting pipeline</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print Report</button>
+        </div>
+      </div>
+
+      <div id="empty-state" class="empty" style="display:none;">
+        <h3>Nothing to export yet</h3>
+        <p>Create jobs or upload candidate resumes first — export buttons activate only when real data exists.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <a href="/hr/jobs/create" class="btn btn-primary btn-sm">Create Job</a>
+          <a href="/hr/candidates" class="btn btn-sm">Upload Candidates</a>
+        </div>
+      </div>
+
+      <div id="reports-root" style="display:none;">
+        <div class="grid grid-3 no-print" style="margin-bottom:20px;">
+          <section class="card">
+            <div class="card-title" style="margin-bottom:4px;">Candidate Pool Export</div>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:14px;" id="exp-cands-meta">0 candidates</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="dl-cands-csv" class="btn btn-sm" disabled>Download CSV</button>
+              <button type="button" id="dl-cands-json" class="btn btn-sm" disabled>Download JSON</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-title" style="margin-bottom:4px;">Job Openings Export</div>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:14px;" id="exp-jobs-meta">0 jobs</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="dl-jobs-csv" class="btn btn-sm" disabled>Download CSV</button>
+              <button type="button" id="dl-jobs-json" class="btn btn-sm" disabled>Download JSON</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-title" style="margin-bottom:4px;">Latest Shortlist Export</div>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:14px;" id="exp-matches-meta">0 ranked results</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="dl-matches-csv" class="btn btn-sm" disabled>Download CSV</button>
+              <button type="button" id="dl-matches-json" class="btn btn-sm" disabled>Download JSON</button>
+            </div>
+          </section>
+        </div>
+
+        <section class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div class="card-title">Printable Recruiting Summary</div>
+            <span class="mono text-muted" style="font-size:var(--text-xs);" id="report-date"></span>
+          </div>
+          <div id="printable-summary"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    (async function () {
+      let jobs = rxState.get('hr_jobs', []);
+      let cands = rxState.get('hr_candidates', []);
+      let matches = rxState.get('hr_matches', []);
+
+      try {
+        const [srvJobs, srvCands] = await Promise.all([apiFetch('/api/hr/jobs'), apiFetch('/api/hr/candidates')]);
+        if (Array.isArray(srvJobs) && srvJobs.length >= jobs.length) jobs = srvJobs;
+        if (Array.isArray(srvCands) && srvCands.length >= cands.length) cands = srvCands;
+      } catch (e) {}
+
+      if (!jobs.length && !cands.length && !matches.length) {
+        document.getElementById('empty-state').style.display = '';
+        return;
+      }
+
+      document.getElementById('reports-root').style.display = '';
+      document.getElementById('report-date').textContent = new Date().toLocaleString();
+
+      function csvCell(v) {
+        const s = String(v == null ? '' : v).replace(/"/g, '""');
+        return '"' + s + '"';
+      }
+
+      document.getElementById('exp-cands-meta').textContent = `${cands.length} candidate record(s)`;
+      document.getElementById('exp-jobs-meta').textContent = `${jobs.length} job opening(s)`;
+      document.getElementById('exp-matches-meta').textContent = `${matches.length} shortlist ranking(s)`;
+
+      if (cands.length) {
+        document.getElementById('dl-cands-csv').disabled = false;
+        document.getElementById('dl-cands-json').disabled = false;
+        document.getElementById('dl-cands-csv').addEventListener('click', () => {
+          const header = ['ID', 'Name', 'Email', 'Experience (yrs)', 'Skills', 'Projects Count'].join(',');
+          const rows = cands.map(c => [
+            c.id, c.name, c.email, c.total_experience_years || 0, (c.skills || []).join('; '), (c.projects || []).length
+          ].map(csvCell).join(','));
+          downloadTextFile('resumex-candidates.csv', [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
+          toast('Candidates CSV downloaded', 'success');
+        });
+        document.getElementById('dl-cands-json').addEventListener('click', () => {
+          downloadTextFile('resumex-candidates.json', JSON.stringify(cands, null, 2), 'application/json');
+          toast('Candidates JSON downloaded', 'success');
+        });
+      }
+
+      if (jobs.length) {
+        document.getElementById('dl-jobs-csv').disabled = false;
+        document.getElementById('dl-jobs-json').disabled = false;
+        document.getElementById('dl-jobs-csv').addEventListener('click', () => {
+          const header = ['ID', 'Title', 'Company', 'Status', 'Experience Required', 'Required Skills'].join(',');
+          const rows = jobs.map(j => [
+            j.id, j.title, j.company, j.status || 'Open', j.experience_required || 0, (j.required_skills || []).join('; ')
+          ].map(csvCell).join(','));
+          downloadTextFile('resumex-jobs.csv', [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
+          toast('Jobs CSV downloaded', 'success');
+        });
+        document.getElementById('dl-jobs-json').addEventListener('click', () => {
+          downloadTextFile('resumex-jobs.json', JSON.stringify(jobs, null, 2), 'application/json');
+          toast('Jobs JSON downloaded', 'success');
+        });
+      }
+
+      if (matches.length) {
+        document.getElementById('dl-matches-csv').disabled = false;
+        document.getElementById('dl-matches-json').disabled = false;
+        document.getElementById('dl-matches-csv').addEventListener('click', () => {
+          const header = ['Candidate ID', 'Name', 'Match %', 'Tier', 'Matching Skills', 'Missing Skills', 'Rationale'].join(',');
+          const rows = matches.map(m => [
+            m.id, m.name, m.match, m.category, (m.matching_skills || []).join('; '), (m.missing_skills || []).join('; '), m.reason || ''
+          ].map(csvCell).join(','));
+          downloadTextFile('resumex-shortlist.csv', [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
+          toast('Shortlist CSV downloaded', 'success');
+        });
+        document.getElementById('dl-matches-json').addEventListener('click', () => {
+          downloadTextFile('resumex-shortlist.json', JSON.stringify(matches, null, 2), 'application/json');
+          toast('Shortlist JSON downloaded', 'success');
+        });
+      }
+
+      let html = '';
+      if (jobs.length) {
+        html += `<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Active Job Openings (${jobs.length})</div>`;
+        html += `<div class="table-wrap" style="margin-bottom:20px;"><table><thead><tr><th>Title</th><th>Company</th><th>Status</th><th>Exp</th><th>Required Skills</th></tr></thead><tbody>`;
+        html += jobs.map(j => `<tr><td style="font-weight:600;color:var(--text);">${esc(j.title)}</td><td>${esc(j.company)}</td><td>${esc(j.status || 'Open')}</td><td>${j.experience_required || 0}y</td><td>${esc((j.required_skills || []).join(', '))}</td></tr>`).join('');
+        html += `</tbody></table></div>`;
+      }
+      if (matches.length) {
+        html += `<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Latest AI Shortlist (${matches.length})</div>`;
+        html += `<div class="table-wrap"><table><thead><tr><th>Candidate</th><th>Match %</th><th>Tier</th><th>Rationale</th></tr></thead><tbody>`;
+        html += matches.map(m => `<tr><td style="font-weight:600;color:var(--text);">${esc(m.name)}</td><td class="mono">${m.match}%</td><td>${esc(m.category)}</td><td>${esc(m.reason || '')}</td></tr>`).join('');
+        html += `</tbody></table></div>`;
+      }
+      document.getElementById('printable-summary').innerHTML = html || '<p class="text-muted">Upload candidates and run shortlisting to populate the summary table.</p>';
+    })();
+  </script>
+</body>
+</html>
